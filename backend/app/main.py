@@ -1,4 +1,6 @@
 import os
+import json
+import re
 from typing import Optional
 
 import requests
@@ -8,12 +10,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, inspect, text, func
 
 from .database import Base, engine, get_db, SessionLocal
-from .models import Article, Preference, Bookmark, FollowedTopic
+from .models import Article, Preference, Bookmark, FollowedTopic, HistoricalTimeline
 from .news_sources import CATEGORIES, FEEDS
 from .category_classifier import classify_article
 from .feed_service import sync_all_feeds, get_sync_status, start_scheduler, stop_scheduler
 from .article_enrichment import extract_publisher_page, find_commons_image
-from .gemini_service import generate_gemini_text
+from .gemini_service import generate_gemini_text, generate_gemini_grounded
 from datetime import datetime, timezone
 
 Base.metadata.create_all(bind=engine)
@@ -419,6 +421,120 @@ Write the explanation now. Keep every factual statement traceable to the supplie
     except Exception as exc:
         db.rollback()
         raise HTTPException(503, f"Could not create a source-grounded explanation. {str(exc)[:220]}")
+
+
+
+
+@app.get("/api/news/{article_id}/history")
+def get_article_history(article_id: int, db: Session = Depends(get_db)):
+    article = db.query(Article).filter_by(id=article_id, is_demo=False).first()
+    if not article:
+        raise HTTPException(404, "Article not found")
+    saved = db.query(HistoricalTimeline).filter_by(article_id=article_id).first()
+    if not saved:
+        return {"available": False, "timeline": None}
+    try:
+        return {"available": True, "timeline": json.loads(saved.timeline_json), "generated_at": saved.generated_at}
+    except Exception:
+        return {"available": False, "timeline": None}
+
+
+@app.post("/api/news/{article_id}/history")
+def build_article_history(article_id: int, refresh: bool = False, db: Session = Depends(get_db)):
+    article = db.query(Article).filter_by(id=article_id, is_demo=False).first()
+    if not article:
+        raise HTTPException(404, "Article not found")
+
+    saved = db.query(HistoricalTimeline).filter_by(article_id=article_id).first()
+    if saved and not refresh:
+        try:
+            return {"timeline": json.loads(saved.timeline_json), "provider": "cached"}
+        except Exception:
+            pass
+
+    # Search the existing archive for related coverage to provide a second research base.
+    terms = [term for term in re.findall(r"[A-Za-z0-9]{4,}", article.headline) if term.lower() not in {
+        "after", "before", "says", "with", "from", "over", "into", "that", "this", "their", "overnight"
+    }]
+    related_query = db.query(Article).filter(Article.is_demo.is_(False))
+    if terms:
+        conditions = [Article.headline.ilike(f"%{term}%") for term in terms[:6]]
+        related = related_query.filter(or_(*conditions)).order_by(Article.published_at.desc()).limit(12).all()
+    else:
+        related = []
+    archive_items = [
+        {"headline": item.headline, "date": item.event_date or item.published_at,
+         "summary": (item.subheading or item.content or "")[:900],
+         "publisher": item.source_name, "url": item.source_url}
+        for item in related if item.id != article.id
+    ]
+
+    prompt = f"""You are the historical research editor for The Daily Archive.
+Research the background and complete relevant history needed to understand the current news story.
+Use Google Search grounding. Also use the supplied archive articles as additional leads and sources.
+Go back as far as necessary, but include only events that materially help explain this specific story.
+Do not invent dates, people, motives, causal links or quotations. Distinguish confirmed facts from claims,
+allegations, disputed accounts and interpretations. If exact dates are unclear, say so.
+Do not force a continuous timeline or include unrelated history. Prefer primary sources and reputable
+news organisations. Include the current event as the final event when supported by the supplied article.
+
+Return ONLY valid JSON with this exact structure:
+{{
+  "title": "A concise title for this story's historical context",
+  "introduction": "2-4 paragraphs explaining the background in plain language",
+  "key_people": [{{"name":"Name","role":"Why this person matters"}}],
+  "events": [
+    {{
+      "date":"YYYY-MM-DD or a clearly stated approximate period",
+      "title":"Short event title",
+      "description":"2-4 factual sentences explaining what happened",
+      "significance":"How this event connects to the current story",
+      "certainty":"documented, reported, disputed, or approximate"
+    }}
+  ],
+  "caveats":"Important limitations, competing accounts or context the reader should know"
+}}
+Order events chronologically from oldest to newest. Aim for 6-15 genuinely relevant events when evidence permits.
+Do not make up events to reach a target. Avoid graphic detail.
+
+CURRENT ARTICLE:
+Headline: {article.headline}
+Subheading: {article.subheading}
+Publisher: {article.source_name}
+Published: {article.published_at}
+Article excerpt: {(article.detailed_summary or article.content or '')[:7000]}
+Original article URL: {article.source_url}
+
+RELATED ITEMS FROM THE DAILY ARCHIVE (may be incomplete; verify externally):
+{json.dumps(archive_items, ensure_ascii=False)}
+"""
+    try:
+        result = generate_gemini_grounded(prompt, max_output_tokens=6500)
+        raw = result["text"].strip()
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.I)
+        timeline = json.loads(raw)
+        if not isinstance(timeline.get("events"), list) or not timeline["events"]:
+            raise ValueError("Research did not return a usable event timeline.")
+        timeline["sources"] = result.get("sources", [])
+        # Include archive sources that were actually supplied to the model.
+        known_urls = {source.get("url") for source in timeline["sources"]}
+        for item in archive_items:
+            if item["url"] and item["url"] not in known_urls:
+                timeline["sources"].append({"title": item["publisher"] + " — " + item["headline"], "url": item["url"], "type": "archive"})
+                known_urls.add(item["url"])
+        timeline["current_article"] = {"headline": article.headline, "url": article.source_url}
+        generated_at = datetime.now(timezone.utc).isoformat()
+        if saved:
+            saved.timeline_json = json.dumps(timeline, ensure_ascii=False)
+            saved.generated_at = generated_at
+        else:
+            saved = HistoricalTimeline(article_id=article_id, timeline_json=json.dumps(timeline, ensure_ascii=False), generated_at=generated_at)
+            db.add(saved)
+        db.commit()
+        return {"timeline": timeline, "provider": "gemini_google_search", "generated_at": generated_at}
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(503, f"Could not research this story's history. {str(exc)[:260]}")
 
 
 @app.post("/api/news/{article_id}/explain")

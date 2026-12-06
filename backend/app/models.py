@@ -39,3 +39,11 @@ class FollowedTopic(Base):
     name: Mapped[str] = mapped_column(String(120), unique=True, index=True)
     topic_type: Mapped[str] = mapped_column(String(40), default="Other")
     created_at: Mapped[str] = mapped_column(String(80), default="")
+
+
+class HistoricalTimeline(Base):
+    __tablename__ = "historical_timelines"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    article_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)
+    timeline_json: Mapped[str] = mapped_column(Text)
+    generated_at: Mapped[str] = mapped_column(String(80), default="")
