@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Databases and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+backups/
+
+# Git and IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# API keys and secrets
+Api_key.txt
+*api_key*
+*API_KEY*
+
+# Database backups
+*.db.backup
+*.sqlite.backup
+
+# Old project copy
+personal-newspaper/
