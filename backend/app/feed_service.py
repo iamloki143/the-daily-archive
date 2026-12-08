@@ -10,6 +10,8 @@ from urllib.parse import urlsplit, urlunsplit, urljoin, parse_qsl, urlencode, qu
 import requests
 from sqlalchemy.orm import Session
 
+from . import cache_service
+from .config import settings
 from .database import SessionLocal
 from .models import Article, FollowedTopic
 from .news_sources import FEEDS
@@ -184,6 +186,21 @@ def configured_feeds() -> list[dict]:
     return feeds
 
 
+def _headline_key(title: str) -> str:
+    """Normalised headline used to skip the same story arriving via another feed."""
+    title = re.sub(r"\s[-–|]\s[^-–|]{2,40}$", "", title or "")   # Google News appends " - Publisher"
+    return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+
+
+def _feed_image(url: str) -> tuple[str, str]:
+    """(image_url, image_source) for a feed entry; generic site images are dropped at ingestion."""
+    from .image_service import is_generic_url
+    url = (url or "").strip()
+    if not url or is_generic_url(url):
+        return "", ""
+    return url[:1000], "rss_media"
+
+
 def fetch_one_feed(feed_config: dict) -> dict:
     response = requests.get(
         feed_config["url"],
@@ -197,6 +214,8 @@ def fetch_one_feed(feed_config: dict) -> dict:
     checked = 0
     db: Session = SessionLocal()
     try:
+        known_titles = {_headline_key(h) for (h,) in db.query(Article.headline).order_by(Article.id.desc()).limit(4000).all()}
+        now_stamp = datetime.now(timezone.utc).isoformat()
         for entry in entries[:40]:
             title = clean_html(entry["title"])
             link = canonical_url(entry["link"])
@@ -206,6 +225,10 @@ def fetch_one_feed(feed_config: dict) -> dict:
             exists = db.query(Article.id).filter(Article.source_url == link).first()
             if exists:
                 continue
+            title_key = _headline_key(title)
+            if title_key in known_titles:
+                continue  # same story already stored (e.g. via a topic search feed)
+            known_titles.add(title_key)
             excerpt = clean_html(entry["summary"])
             if not excerpt:
                 excerpt = "Open the publisher's original report for the full story."
@@ -215,12 +238,16 @@ def fetch_one_feed(feed_config: dict) -> dict:
                 content=excerpt,
                 fallback=feed_config["category"],
             )
+            feed_image, feed_image_source = _feed_image(entry["image"])
             db.add(Article(
                 category=article_category,
                 headline=title[:300],
                 subheading="",
                 content=excerpt,
-                image_url=(entry["image"] or "")[:1000],
+                image_url=feed_image,
+                image_source=feed_image_source,
+                image_status="unchecked",
+                updated_at=now_stamp,
                 source_name=(entry.get("source") or feed_config["publisher"])[:200],
                 source_url=link[:1000],
                 published_at=published_iso(entry["published"]),
@@ -264,6 +291,13 @@ def sync_all_feeds() -> dict:
                 message = f"{config['publisher']} ({config['category']}): {str(exc)[:240]}"
                 errors.append(message)
                 logger.warning("RSS feed failed: %s", message)
+        if total_added:
+            cache_service.bump_generation()   # new stories: retrieval / answer caches are stale
+            try:
+                from .image_service import kick_background_enrichment
+                kick_background_enrichment()
+            except Exception:
+                logger.exception("Could not start image enrichment")
         finished = datetime.now(timezone.utc).isoformat()
         _sync_status.update({
             "running": False,
@@ -291,6 +325,9 @@ def _scheduler_loop():
 
 def start_scheduler():
     global _scheduler_thread
+    if settings.DISABLE_SCHEDULER:
+        logger.info("RSS scheduler disabled by DISABLE_SCHEDULER")
+        return
     if _scheduler_thread and _scheduler_thread.is_alive():
         return
     _stop_scheduler.clear()

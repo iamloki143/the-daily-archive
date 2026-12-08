@@ -1,45 +1,81 @@
-# The Daily Archive — Personalized Topics Update (v0.4.0)
+# The Daily Archive — v0.5.0 (intelligent personal newspaper)
 
-This update adds personal topic following alongside the existing broad newspaper categories. Follow clubs, leagues, companies, AI labs, entertainment topics, people, or any custom phrase. A topic gets its own filtered story view and a topic-specific RSS search feed.
+React + TypeScript + Vite frontend, FastAPI + SQLAlchemy + SQLite backend, local Ollama, optional Redis.
+No cloud AI, no Firebase, no API keys required.
 
-## What's new
+## What changed in 0.5.0
 
-- Follow individual topics such as Manchester United, Real Madrid, Champions League, La Liga, OpenAI, Anthropic, and Hollywood.
-- Add any custom topic from the home page, choose its type, and unfollow it whenever you want.
-- Click a followed topic in the sidebar or topic list to open its matching stories.
-- Every followed topic creates a Google News RSS search feed. Manual **SYNC NEWS** and the regular 20-minute collector check these feeds.
-- Google News is an aggregator. The app uses the publisher name from each RSS item when provided; always open the publisher report for the authoritative article.
-- Adds Entertainment classification and improves football/technology classification. Existing live stories are reclassified from their headline and excerpt at backend startup.
-- Existing article IDs, bookmarks, category preferences, and the current SQLite database are preserved.
+* **AI News Companion** (one per article page): section-first, whole-paper retrieval, follow-ups, comparisons,
+  history; every answer lists the stories it retrieved and which it cited; unsupported numbers, quotes and names
+  are removed; with no evidence it says so instead of guessing.
+* **Layered retrieval** (`retrieval.py`): (1) open article / section / conversation, (2) whole archive with
+  view-count, bookmark and earlier-citation signals, (3) Google News RSS and Wikipedia only when local evidence is thin.
+  Entities in the question (Manchester United, OpenAI, Women's World Cup…) are hard anchors, so unrelated football,
+  politics or local sport can no longer leak in.
+* **Source-grounded explanations** (`explanation_service.py`): What happened / Why it matters / Background / What next,
+  built only from publisher material; unsupported details are stripped (with one guided retry); the Sources list is
+  built by the server; Regenerate button; Redis + SQLite caching.
+* **Image pipeline** (`image_service.py`): per-article, validated images; generic/default images and images shared by
+  unrelated stories are never served; unreachable or tiny images are rejected; typographic placeholders otherwise.
+* **Memory**: conversations, summaries and retrieved-article links in SQLite; Redis is only a cache and the app runs
+  without it (auto-reconnects).
+* **Editorial UI**: front page with lead / second tier / desk briefs, article page with related stories, one
+  collapsible chatbot, mobile layouts.
+* **Backend split** into routers and services instead of one large `main.py`.
 
-## Update an existing installation on Ubuntu
+## Environment
 
-1. Stop both running servers with `Ctrl+C`.
-2. Optional but recommended: back up `backend/newspaper.db`.
-3. Extract this ZIP into `~/Downloads` and allow the files in `personal-newspaper/` to overwrite the matching source files in your existing project. **This ZIP intentionally omits the database and virtual environments**, so your current news, bookmarks, and preferences are not replaced.
-4. Start the backend:
+Copy `backend/.env.example` to `backend/.env` (an existing `.env` keeps working unchanged; the new settings are optional).
+
+## Ubuntu install
 
 ```bash
-cd ~/Downloads/personal-newspaper/backend
-source .venv/bin/activate
-uv pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+sudo apt update && sudo apt install -y python3-venv redis-server nodejs npm
+# Ollama: https://ollama.com/download   then:  ollama pull gemma3:1b
+cd the-daily-archive/backend
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt            # add requirements-dev.txt to run tests
+cd ../frontend && npm install
 ```
 
-If you do not already have `backend/.venv`, create it first with `uv venv --python 3.13 .venv`, then activate it and install the requirements.
-
-5. In a second terminal, update and start the frontend:
+## Run
 
 ```bash
-cd ~/Downloads/personal-newspaper/frontend
-npm install
-npm run dev
+# backend (from the-daily-archive/backend, venv active)
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+# frontend (from the-daily-archive/frontend)
+npm run dev          # http://127.0.0.1:5173
 ```
 
-6. Open `http://localhost:5173`. On **Your Paper**, add the topics you want. Then press **SYNC NEWS** to fetch their first batch of stories. New topics are also checked automatically on the 20-minute schedule.
+Redis is optional (`docker compose -f compose.redis.yml up -d` or `sudo systemctl start redis-server`).
 
-## Classification and source limitations
+## Database upgrade
 
-Classification uses transparent keyword rules over each headline, subheading, and available excerpt. It is not an AI fact-checker; ambiguous stories retain their configured feed category. Topic matching is based on the available headline and publisher excerpt, so a story may not match if the publisher omits the topic from its feed text. RSS feeds can be blocked, delayed, or incomplete. AI explanations remain limited to publisher material the app can retrieve and should not be treated as the publisher's original article.
+Automatic and additive on startup (`app/migrations.py`): adds columns/tables/indexes; never drops or rewrites articles,
+bookmarks, preferences, topics or chats. Back up `newspaper.db` first anyway.
 
-The source excerpt's trailing “Continue reading…” text is now an actual link to that story's publisher report.
+New columns — `articles`: `updated_at, image_source, image_status, image_checked_at, image_attempts,
+detailed_summary_sources, explanation_version, explanation_at`; `chat_conversations`: `summary, client_id, message_count`;
+`chat_messages`: `meta_json`; `article_views`: `section, topics_json`.
+New tables — `conversation_articles`, `image_blocklist`. New indexes on `articles(published_at, source_url, image_status)`.
+Explanations written by older versions are kept in the database but regenerated on demand (their text had no source list).
+
+## API additions
+
+`POST /api/chat` · `GET /api/chat/article/{id}/latest` · `GET/DELETE /api/chat/conversations/{id}` ·
+`GET /api/news/{id}/related` · `POST /api/news/{id}/detail {"regenerate":true}` · `POST /api/images/enrich` ·
+`GET /api/images/audit` · `GET /api/health/deep` · `GET /api/ai/status`. All previous routes still work.
+
+## Tests
+
+```bash
+cd backend && pip install -r requirements-dev.txt && python -m pytest tests -q   # Redis tests start their own redis-server if installed
+cd frontend && npm test && npm run build
+```
+
+## Notes & limits
+
+* A 1B model follows instructions loosely. The grounding guard removes unsupported numbers, quotes and names, but it
+  cannot prove every sentence true — use the cited links for anything important.
+* RSS feeds usually give only an excerpt; explanations say when they are based on an excerpt only.
+* Privacy: conversations are tied to an anonymous per-browser id; bind the API to 127.0.0.1 (the default).
