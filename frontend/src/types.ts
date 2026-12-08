@@ -1,14 +1,14 @@
 export type Article = {
   id: number; category: string; headline: string; subheading: string; content: string
   image_url: string; image_credit?: string; image_source?: string; image_status?: string
-  source_name: string; source_url: string; published_at: string; event_date: string
+  source_name: string; source_url: string; source_country?: string; language?: string; published_at: string; event_date: string
   ai_explanation: string; detailed_summary: string; detailed_summary_basis: string
   detailed_summary_sources?: ExplanationSource[]
-  is_video: boolean; is_demo: boolean; bookmarked: boolean; view_count?: number
+  is_video: boolean; is_demo: boolean; bookmarked: boolean; view_count?: number; recommendation_score?: number; recommendation_reasons?: string[]; entities?: string[]
 }
 export type Category = { name: string; followed: boolean }
 export type Topic = { id: number; name: string; type: string; created_at: string }
-export type Page = 'home' | 'discover' | 'search' | 'bookmarks'
+export type Page = 'home' | 'discover' | 'recommended' | 'search' | 'bookmarks'
 
 export type ChatSource = {
   n: number; id?: number | null; kind: 'archive' | 'external' | 'reference'

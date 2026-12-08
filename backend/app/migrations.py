@@ -17,6 +17,8 @@ logger = logging.getLogger("daily_archive.migrations")
 ADDITIVE_COLUMNS: dict[str, list[tuple[str, str]]] = {
     "articles": [
         ("is_demo", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("source_country", "VARCHAR(80) NOT NULL DEFAULT ''"),
+        ("language", "VARCHAR(40) NOT NULL DEFAULT ''"),
         ("detailed_summary", "TEXT NOT NULL DEFAULT ''"),
         ("detailed_summary_basis", "VARCHAR(40) NOT NULL DEFAULT ''"),
         ("image_credit", "VARCHAR(300) NOT NULL DEFAULT ''"),

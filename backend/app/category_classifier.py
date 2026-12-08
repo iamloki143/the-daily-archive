@@ -14,6 +14,16 @@ RULES = [
         r"\bmidfielder\b", r"\bdefender\b", r"\bmanager\b.*\bclub\b", r"\btransfer window\b",
         r"\bpenalty shootout\b", r"\bred card\b", r"\byellow card\b", r"\bmanchester city\b", r"\breal madrid\b", r"\bbarcelona\b", r"\binverurie loco\b", r"\bforres mechanics\b",
     ]),
+    ("Sports", [
+        r"\bsports?\b", r"\bcricket\b", r"\btennis\b", r"\bbasketball\b", r"\bbaseball\b",
+        r"\brugby\b", r"\bformula one\b", r"\bf1\b", r"\bmotorsport\b", r"\bchampionship\b",
+        r"\bworld cup\b", r"\bolympics?\b", r"\bmedal\b",
+    ]),
+    ("Business", [
+        r"\bbusiness\b", r"\bcompany\b", r"\bcompanies\b", r"\beconomy\b", r"\binflation\b",
+        r"\btrade\b", r"\bcentral bank\b", r"\bearnings\b", r"\bmerger\b", r"\bacquisition\b",
+        r"\bstartup\b", r"\bjobs?\b", r"\bemployment\b",
+    ]),
     ("Stock Market", [
         r"\bstock market\b", r"\bshare market\b", r"\bnifty\b", r"\bsensex\b", r"\bbse\b",
         r"\bnse\b", r"\bshares?\b", r"\bstocks?\b", r"\bequities\b", r"\bipo\b",

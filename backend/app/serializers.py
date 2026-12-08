@@ -24,6 +24,8 @@ def article_dict(a: Article, bookmarked: bool = False, views: int | None = None)
         "image_status": a.image_status or "unchecked",
         "source_name": a.source_name,
         "source_url": a.source_url,
+        "source_country": a.source_country or "",
+        "language": a.language or "",
         "published_at": a.published_at,
         "event_date": a.event_date,
         "ai_explanation": a.ai_explanation,

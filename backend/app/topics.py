@@ -26,6 +26,11 @@ ENTITIES: dict[str, tuple[list[str], str, str]] = {
     "womens world cup": (["women's world cup", "womens world cup", "women world cup", "fifa women's world cup", "fifa womens world cup"], "Competition", "Football"),
     "fifa world cup": (["fifa world cup", "men's world cup", "world cup"], "Competition", "Football"),
     "glazer": (["glazer", "glazers", "glazer family"], "Person", "Football"),
+    # Indian public figures / historical people (canonical multi-word entities)
+    "a p j abdul kalam": (["a.p.j. abdul kalam", "apj abdul kalam", "abdul kalam"], "Person", "India"),
+    "narendra modi": (["narendra modi", "pm modi"], "Person", "Indian Politics"),
+    "mahatma gandhi": (["mahatma gandhi", "mohandas karamchand gandhi"], "Person", "India"),
+    "jawaharlal nehru": (["jawaharlal nehru", "pandit nehru"], "Person", "India"),
     # Technology
     "openai": (["openai", "open ai", "chatgpt", "sam altman"], "Company", "Technology"),
     "anthropic": (["anthropic", "claude"], "Company", "Technology"),

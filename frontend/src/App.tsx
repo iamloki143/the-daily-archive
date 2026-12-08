@@ -61,6 +61,7 @@ function App() {
     if (articleId) closeArticle()
     setPage(p); setMobileMenu(false)
     if (p === 'bookmarks') { setLoading(true); try { setArticles(await api.bookmarks()) } finally { setLoading(false) } }
+    else if (p === 'recommended') { setLoading(true); try { setArticles(await api.recommendations()) } catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load recommendations.') } finally { setLoading(false) } }
     else if (p === 'home' || p === 'discover') void load(p === 'discover')
   }
   const runSearch = async (q = query) => {
@@ -89,13 +90,13 @@ function App() {
     setSyncing(true); setSyncMessage('Checking publisher feeds…')
     try {
       const d = await api.sync(); setSyncMessage(d.message || 'Feed check finished.')
-      if (page === 'search') await runSearch(); else if (page === 'bookmarks') setArticles(await api.bookmarks()); else await load(page === 'discover')
+      if (page === 'search') await runSearch(); else if (page === 'bookmarks') setArticles(await api.bookmarks()); else if (page === 'recommended') setArticles(await api.recommendations()); else await load(page === 'discover')
     } catch { setSyncMessage('Could not reach the news service. Check that the backend is running.') }
     finally { setSyncing(false) }
   }
 
   const nav = [
-    { id: 'home' as Page, label: 'Your Paper', icon: Newspaper }, { id: 'discover' as Page, label: 'All News', icon: Compass },
+    { id: 'home' as Page, label: 'Your Paper', icon: Newspaper }, { id: 'recommended' as Page, label: 'For You', icon: SlidersHorizontal }, { id: 'discover' as Page, label: 'All News', icon: Compass },
     { id: 'search' as Page, label: 'Search', icon: Search }, { id: 'bookmarks' as Page, label: 'Bookmarks', icon: Library },
   ]
   const inArticle = articleId !== null
@@ -146,6 +147,7 @@ function App() {
               </section>
               <div className="section-rule"><span>THE FRONT PAGE</span><span>{articles.length} STORIES SELECTED FOR YOU</span></div>
             </>}
+            {page === 'recommended' && <><section className="page-heading"><div className="eyebrow"><SlidersHorizontal size={13} /> YOUR PERSONAL EDITION</div><h1>Picked for <em>you.</em></h1><p>Stories ranked from the topics you follow and the articles you read.</p></section><div className="section-rule"><span>YOUR RECOMMENDATIONS</span><span>{articles.length} STORIES</span></div></>}
             {page === 'discover' && <><section className="page-heading"><div className="eyebrow"><Radio size={13} /> THE WORLD DESK</div><h1>All <em>news.</em></h1><p>Explore every story, beyond your followed topics.</p><div className="filter-note">LIVE RSS FEED <span>•</span> AUTO-CHECKS EVERY 20 MINUTES</div></section><div className="section-rule"><span>LATEST STORIES</span><span>{articles.length} ARTICLES</span></div></>}
             {page === 'search' && <><section className="page-heading"><div className="eyebrow">THE ARCHIVE INDEX</div><h1>Find a <em>story.</em></h1><p>Search headlines, topics, people and ideas.</p>
               <div className="search-box"><Search size={19} /><input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && void runSearch()} placeholder="Try ‘artificial intelligence’ or ‘football’" aria-label="Search the archive" /><button onClick={() => void runSearch()}>SEARCH</button></div></section>
@@ -154,7 +156,7 @@ function App() {
             {loading ? <div className="loading"><RefreshCw className="spin" /> Gathering the latest pages…</div>
               : loadError ? <div className="empty"><h3>The paper could not be delivered.</h3><p>{loadError}</p></div>
               : articles.length === 0 ? <div className="empty"><Newspaper size={32} /><h3>No stories on this page yet.</h3><p>No live stories have been collected for this view yet. Use SYNC NEWS to check the connected publishers.</p></div>
-              : <FrontPage articles={articles} onOpen={openArticle} onBookmark={toggleBookmark} grouped={page === 'home' || page === 'discover'} />}
+              : <FrontPage articles={articles} onOpen={openArticle} onBookmark={toggleBookmark} grouped={page === 'home' || page === 'discover' || page === 'recommended'} />}
           </>}
           <footer className="footer"><div className="footer-brand">THE DAILY ARCHIVE</div><span>Curiosity, collected daily.</span><span>LIVE RSS EDITION · 2026</span></footer>
         </div>

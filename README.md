@@ -79,3 +79,49 @@ cd frontend && npm test && npm run build
   cannot prove every sentence true — use the cited links for anything important.
 * RSS feeds usually give only an excerpt; explanations say when they are based on an excerpt only.
 * Privacy: conversations are tied to an anonymous per-browser id; bind the API to 127.0.0.1 (the default).
+
+## Personalized recommendations (0.6.0)
+
+The **For You** page ranks stories using followed topics and reading history.
+The implementation is intentionally lightweight: it does not call Ollama for
+headline classification. It uses the canonical multi-word entity registry in
+`backend/app/topics.py`, extracts useful headline keywords after stopword
+filtering, and stores article-to-entity and article-to-topic links in SQLite.
+
+New additive tables:
+- `article_entities`: canonical entity key, display name, entity type and desk.
+- `article_topics`: extracted headline keywords and broad section labels.
+
+API endpoints:
+- `GET /api/recommendations?limit=40` — ranked stories with score, reasons and matched entities.
+- `POST /api/recommendations/reindex` — index articles that do not yet have topic/entity links.
+- `GET /api/news/{article_id}/signals` — inspect the entities and topics detected for an article.
+
+Scoring favors explicit follows, then followed keyword/section matches, with a
+small reading-history signal. Already-read stories are slightly down-ranked,
+and a section diversity cap prevents the feed being dominated by one desk.
+When there are no follows or reading history yet, the endpoint falls back to
+recent stories rather than inventing a personalized profile.
+
+To use it after installing the update, start the backend and frontend as usual,
+then open **For You** in the left navigation. Existing SQLite data is preserved;
+new tables are created automatically by the additive migration.
+
+
+## Global news ingestion (free-first)
+
+The backend combines three source layers into the same SQLite archive:
+
+- **GDELT DOC API**: keyless global discovery across international reporting. The sync uses six broad desks (world affairs, business, technology, science, sports and entertainment) and queries a rolling 24-hour window. GDELT requests are spaced to avoid hammering the service.
+- **Publisher RSS**: direct feeds from international and regional publishers (BBC, Al Jazeera, The Guardian, Deutsche Welle, France 24, NPR, CBC, NHK World, ABC Australia, Channel News Asia, and others).
+- **NewsData.io (optional)**: set `NEWSDATA_API_KEY` in `backend/.env` to activate its free tier. No key is required for GDELT or RSS.
+
+Copy `backend/.env.example` to `backend/.env` if you want to configure the optional provider. Never commit API keys. The backend runs a sync at startup and then every 20 minutes by default. You can also trigger `POST /api/sync`.
+
+Monitoring endpoints:
+
+- `GET /api/sources` — configured publisher feeds and provider status.
+- `GET /api/sources/status` — latest provider health and sync status.
+- `GET /api/sync/status` — last sync totals and live archive count.
+
+GDELT articles retain source country and language metadata when supplied by the provider. The local archive stores discovered stories over time; GDELT itself is a rolling discovery window, not a complete historical database. Free provider quotas, publisher coverage, language indexing and feed reliability mean no free service can guarantee every story from every country. Forecasts or likely next developments should be labelled analysis, not reported as fact.

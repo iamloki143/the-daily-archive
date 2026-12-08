@@ -17,6 +17,8 @@ class Article(Base):
     image_credit: Mapped[str] = mapped_column(String(300), default="")
     source_name: Mapped[str] = mapped_column(String(200), default="Sample newsroom")
     source_url: Mapped[str] = mapped_column(String(1000), default="")
+    source_country: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    language: Mapped[str] = mapped_column(String(40), default="", server_default="")
     published_at: Mapped[str] = mapped_column(String(80))
     event_date: Mapped[str] = mapped_column(String(80), default="")
     ai_explanation: Mapped[str] = mapped_column(Text, default="")
@@ -117,3 +119,27 @@ class ImageBlock(Base):
     image_key: Mapped[str] = mapped_column(String(1000), unique=True, index=True)
     reason: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[str] = mapped_column(String(80), default="")
+
+
+class ArticleEntity(Base):
+    """Canonical named entities extracted from an article."""
+    __tablename__ = "article_entities"
+    __table_args__ = (UniqueConstraint("article_id", "entity_key", name="uq_article_entity"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    article_id: Mapped[int] = mapped_column(Integer, index=True)
+    entity_key: Mapped[str] = mapped_column(String(160), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    entity_type: Mapped[str] = mapped_column(String(40), default="Other")
+    category: Mapped[str] = mapped_column(String(80), default="")
+
+
+class ArticleTopic(Base):
+    """Headline keywords and broad section topics linked to an article."""
+    __tablename__ = "article_topics"
+    __table_args__ = (UniqueConstraint("article_id", "topic_key", name="uq_article_topic"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    article_id: Mapped[int] = mapped_column(Integer, index=True)
+    topic_key: Mapped[str] = mapped_column(String(160), index=True)
+    name: Mapped[str] = mapped_column(String(160))
+    topic_type: Mapped[str] = mapped_column(String(40), default="Keyword")
+    weight: Mapped[float] = mapped_column(default=0.5)

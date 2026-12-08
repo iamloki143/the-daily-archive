@@ -65,6 +65,8 @@ const post = <T,>(path: string, body?: unknown, timeout?: number) =>
 
 export const api = {
   news: (q = '') => request<Article[]>(`/news${q}`),
+  recommendations: () => request<Article[]>('/recommendations?limit=40'),
+  reindexRecommendations: () => post<{ indexed_articles: number; message: string }>('/recommendations/reindex'),
   article: (id: number, track = true) => request<Article>(`/news/${id}?track=${track}`),
   related: (id: number) => request<Article[]>(`/news/${id}/related`),
   search: (q: string) => request<Article[]>(`/search?q=${encodeURIComponent(q)}`),

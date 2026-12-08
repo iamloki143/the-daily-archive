@@ -86,6 +86,10 @@ class Settings:
     IMAGE_RETRY_HOURS = _int("IMAGE_RETRY_HOURS", 24)
     IMAGE_COMMONS_FALLBACK = _bool("IMAGE_COMMONS_FALLBACK", True)
 
+    # --- global news providers ---------------------------------------------
+    # Optional key: GDELT + publisher RSS work without any credentials.
+    NEWSDATA_API_KEY = os.getenv("NEWSDATA_API_KEY", "").strip()
+
     # --- background jobs ---------------------------------------------------
     DISABLE_SCHEDULER = _bool("DISABLE_SCHEDULER", False)
 

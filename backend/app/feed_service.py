@@ -201,24 +201,17 @@ def _feed_image(url: str) -> tuple[str, str]:
     return url[:1000], "rss_media"
 
 
-def fetch_one_feed(feed_config: dict) -> dict:
-    response = requests.get(
-        feed_config["url"],
-        headers={"User-Agent": "TheDailyArchive/0.2 (personal RSS reader)"},
-        timeout=18,
-    )
-    response.raise_for_status()
-    entries = parse_feed(response.content, feed_config["url"])
-
+def store_entries(feed_config: dict, entries: list[dict]) -> dict:
+    """Persist normalized provider entries into the shared article archive."""
     added = 0
     checked = 0
     db: Session = SessionLocal()
     try:
-        known_titles = {_headline_key(h) for (h,) in db.query(Article.headline).order_by(Article.id.desc()).limit(4000).all()}
+        known_titles = {_headline_key(h) for (h,) in db.query(Article.headline).order_by(Article.id.desc()).limit(8000).all()}
         now_stamp = datetime.now(timezone.utc).isoformat()
-        for entry in entries[:40]:
-            title = clean_html(entry["title"])
-            link = canonical_url(entry["link"])
+        for entry in entries[:100]:
+            title = clean_html(entry.get("title", ""))
+            link = canonical_url(entry.get("link", ""))
             if not title or not link or not urlsplit(link).scheme.startswith("http"):
                 continue
             checked += 1
@@ -227,18 +220,16 @@ def fetch_one_feed(feed_config: dict) -> dict:
                 continue
             title_key = _headline_key(title)
             if title_key in known_titles:
-                continue  # same story already stored (e.g. via a topic search feed)
+                continue
             known_titles.add(title_key)
-            excerpt = clean_html(entry["summary"])
-            if not excerpt:
-                excerpt = "Open the publisher's original report for the full story."
+            excerpt = clean_html(entry.get("summary", "")) or "Open the publisher's original report for the full story."
             excerpt = excerpt[:6000]
             article_category = classify_article(
                 headline=title,
                 content=excerpt,
-                fallback=feed_config["category"],
+                fallback=entry.get("category") or feed_config.get("category", "World Politics"),
             )
-            feed_image, feed_image_source = _feed_image(entry["image"])
+            feed_image, feed_image_source = _feed_image(entry.get("image", ""))
             db.add(Article(
                 category=article_category,
                 headline=title[:300],
@@ -248,12 +239,14 @@ def fetch_one_feed(feed_config: dict) -> dict:
                 image_source=feed_image_source,
                 image_status="unchecked",
                 updated_at=now_stamp,
-                source_name=(entry.get("source") or feed_config["publisher"])[:200],
+                source_name=(entry.get("source") or feed_config.get("publisher", "Global news source"))[:200],
                 source_url=link[:1000],
-                published_at=published_iso(entry["published"]),
+                source_country=(entry.get("source_country") or "")[:80],
+                language=(entry.get("language") or "")[:40],
+                published_at=published_iso(entry.get("published", "")),
                 event_date="",
                 ai_explanation="",
-                is_video=entry["is_video"],
+                is_video=bool(entry.get("is_video", False)),
                 is_demo=False,
             ))
             added += 1
@@ -263,7 +256,20 @@ def fetch_one_feed(feed_config: dict) -> dict:
         raise
     finally:
         db.close()
-    return {"publisher": feed_config["publisher"], "category": feed_config["category"], "checked": checked, "added": added}
+    return {"publisher": feed_config.get("publisher", "Global news source"),
+            "category": feed_config.get("category", "World Politics"),
+            "checked": checked, "added": added}
+
+
+def fetch_one_feed(feed_config: dict) -> dict:
+    response = requests.get(
+        feed_config["url"],
+        headers={"User-Agent": "TheDailyArchive/1.0 (personal news reader)"},
+        timeout=18,
+    )
+    response.raise_for_status()
+    entries = parse_feed(response.content, feed_config["url"])
+    return store_entries(feed_config, entries)
 
 
 def sync_all_feeds() -> dict:
@@ -291,6 +297,21 @@ def sync_all_feeds() -> dict:
                 message = f"{config['publisher']} ({config['category']}): {str(exc)[:240]}"
                 errors.append(message)
                 logger.warning("RSS feed failed: %s", message)
+        # Global providers are separate from publisher RSS and feed the same archive.
+        try:
+            from .global_news_service import fetch_global_news, provider_status
+            for result in fetch_global_news():
+                total_added += result.get("added", 0)
+                total_checked += result.get("checked", 0)
+                if result.get("successful_queries", 0) > 0 or (not result.get("errors") and not result.get("error")):
+                    successful_feeds += 1
+                if result.get("errors"):
+                    errors.extend([f"{result['provider']}: {item}" for item in result["errors"]])
+                elif result.get("error"):
+                    errors.append(f"{result['provider']}: {result['error']}")
+        except Exception as exc:
+            errors.append(f"Global news providers: {str(exc)[:240]}")
+            logger.exception("Global news provider sync failed")
         if total_added:
             cache_service.bump_generation()   # new stories: retrieval / answer caches are stale
             try:
@@ -306,9 +327,10 @@ def sync_all_feeds() -> dict:
             "added": total_added,
             "checked": total_checked,
             "successful_feeds": successful_feeds,
-            "total_feeds": len(feeds),
+            "total_feeds": len(feeds) + 1 + (1 if settings.NEWSDATA_API_KEY else 0),
+            "provider_status": __import__("app.global_news_service", fromlist=["provider_status"]).provider_status(),
             "errors": errors,
-            "message": f"Checked {successful_feeds}/{len(feeds)} feeds; added {total_added} new stories.",
+            "message": f"Checked {successful_feeds}/{len(feeds) + 1 + (1 if settings.NEWSDATA_API_KEY else 0)} sources; added {total_added} new stories.",
         })
         return {"status": "ok" if successful_feeds else "failed", **_sync_status}
     finally:

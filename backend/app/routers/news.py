@@ -15,7 +15,9 @@ from ..news_sources import CATEGORIES, FEEDS
 from ..retrieval import related_articles
 from ..schemas import TopicCreate
 from ..serializers import article_dict
-from ..topics import detect_entities, entity_label, text_matches_topic, topic_terms
+from ..topics import detect_entities, entity_label, text_matches_topic, topic_terms, topic_key
+from ..models import ArticleEntity, ArticleTopic
+from ..recommendation_service import ensure_indexed, index_article, recommendations
 
 router = APIRouter(prefix="/api", tags=["news"])
 
@@ -175,6 +177,41 @@ def bookmarks(db: Session = Depends(get_db)):
     return [article_dict(a, True) for a in articles]
 
 
+
+
+@router.get("/recommendations")
+def get_recommendations(limit: int = Query(default=30, ge=1, le=100), db: Session = Depends(get_db)):
+    """Personalized, explainable feed ranked from follows and reading history."""
+    ranked = recommendations(db, limit)
+    ids = [item["article_id"] for item in ranked]
+    rows = {a.id: a for a in db.query(Article).filter(Article.id.in_(ids)).all()} if ids else {}
+    saved = {b.article_id for b in db.query(Bookmark).filter(Bookmark.article_id.in_(ids)).all()} if ids else set()
+    return [{**article_dict(rows[item["article_id"]], item["article_id"] in saved),
+             "recommendation_score": item["score"], "recommendation_reasons": item["reasons"],
+             "entities": item["matched_entities"]}
+            for item in ranked if item["article_id"] in rows]
+
+
+@router.post("/recommendations/reindex")
+def reindex_recommendations(db: Session = Depends(get_db)):
+    count = ensure_indexed(db)
+    return {"indexed_articles": count, "message": "Article topics and entities are up to date."}
+
+
+@router.get("/news/{article_id}/signals")
+def article_signals(article_id: int, db: Session = Depends(get_db)):
+    article = db.query(Article).filter_by(id=article_id, is_demo=False).first()
+    if not article:
+        raise HTTPException(404, "Article not found")
+    if not db.query(ArticleEntity).filter_by(article_id=article_id).first() and not db.query(ArticleTopic).filter_by(article_id=article_id).first():
+        index_article(db, article); db.commit()
+    entities = db.query(ArticleEntity).filter_by(article_id=article_id).all()
+    topics = db.query(ArticleTopic).filter_by(article_id=article_id).all()
+    followed = {topic_key(t.name) for t in db.query(FollowedTopic).all()}
+    return {"entities": [{"name": e.name, "type": e.entity_type, "followed": e.entity_key in followed} for e in entities],
+            "topics": [{"name": t.name, "type": t.topic_type, "weight": t.weight} for t in topics]}
+
+
 @router.post("/sync")
 def sync_news():
     return sync_all_feeds()
@@ -193,4 +230,16 @@ def sync_status():
 
 @router.get("/sources")
 def sources():
-    return [{"category": f["category"], "publisher": f["publisher"], "feed_url": f["url"]} for f in FEEDS]
+    from ..global_news_service import provider_status
+    return {
+        "publisher_feeds": [{"category": f["category"], "publisher": f["publisher"], "feed_url": f["url"]} for f in FEEDS],
+        "global_providers": provider_status(),
+        "coverage_note": "Global discovery is broad, not exhaustive. Coverage depends on monitored publishers, provider indexing, language availability and free-tier limits.",
+    }
+
+
+@router.get("/sources/status")
+def source_status():
+    from ..global_news_service import provider_status
+    from ..feed_service import get_sync_status
+    return {"sync": get_sync_status(), "providers": provider_status(), "publisher_feed_count": len(FEEDS)}
