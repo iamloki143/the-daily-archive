@@ -1,0 +1,68 @@
+# The Daily Archive - production-style stack.
+#   cp .env.example .env     (edit it; .env is git-ignored)
+#   docker compose up -d --build
+#   open http://<server>:${WEB_PORT:-8080}
+# The backend is NOT published to the host: only nginx (web) is reachable, and it proxies /api to the backend.
+services:
+  backend:
+    build:
+      context: ./backend
+    image: daily-archive-backend:0.7.0
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    environment:
+      DATABASE_URL: sqlite:////data/newspaper.db
+      LOG_DIR: /logs
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      NEWSDATA_API_KEY: ${NEWSDATA_API_KEY:-}
+      GDELT_ENABLED: ${GDELT_ENABLED:-1}
+      GDELT_MIN_INTERVAL_SECONDS: ${GDELT_MIN_INTERVAL_SECONDS:-10}
+      GDELT_MAX_QUERIES_PER_CYCLE: ${GDELT_MAX_QUERIES_PER_CYCLE:-2}
+      RSS_INTERVAL_MINUTES: ${RSS_INTERVAL_MINUTES:-20}
+      GOOGLE_NEWS_INTERVAL_MINUTES: ${GOOGLE_NEWS_INTERVAL_MINUTES:-30}
+      DISABLE_SCHEDULER: ${DISABLE_SCHEDULER:-0}
+      REDIS_URL: ${REDIS_URL:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/api/generate}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma3:1b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"     # reach Ollama running on the Docker host
+    volumes:
+      - archive_data:/data       # SQLite database (persistent)
+      - archive_logs:/logs       # rotating logs (persistent)
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5).status == 200 else 1)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: daily-archive-web:0.7.0
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+  # Optional cache: docker compose --profile redis up -d   and set REDIS_URL=redis://redis:6379/0 in .env
+  redis:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - archive_redis:/data
+
+volumes:
+  archive_data:
+  archive_logs:
+  archive_redis:

@@ -53,6 +53,109 @@ ENTITIES: dict[str, tuple[list[str], str, str]] = {
     "spacex": (["spacex"], "Company", "Earth & Discovery"),
 }
 
+# --- 0.7.0 additions -------------------------------------------------------------------------
+# Concept topics (alias prefix "=" means case-sensitive, e.g. "=AI" must be written as AI).
+ENTITIES.update({
+    "artificial intelligence": (["artificial intelligence", "=AI", "generative ai", "gen ai", "genai", "machine learning",
+                                 "large language model", "large language models", "=LLM", "=LLMs", "chatbot", "chatbots",
+                                 "deep learning", "neural network", "neural networks"], "Concept", "Technology"),
+    "cybersecurity": (["cybersecurity", "cyber security", "cyber-security", "cyberattack", "cyberattacks", "cyber attack",
+                       "cyber attacks", "ransomware", "data breach", "malware", "phishing", "zero-day", "zero day", "infosec",
+                       "hackers", "hacking"], "Concept", "Technology"),
+    "gaming": (["gaming", "video game", "video games", "videogame", "videogames", "esports", "e-sports", "gamers"],
+               "Concept", "Entertainment"),
+    "rockstar games": (["rockstar games", "rockstar"], "Company", "Entertainment"),
+    "global politics": (["global politics", "world politics", "geopolitics", "geopolitical", "international relations"],
+                        "Concept", "World Politics"),
+    "space exploration": (["space exploration", "space mission", "space missions", "spaceflight", "space flight", "astronaut",
+                           "astronauts", "moon landing", "mars mission", "space station"], "Concept", "Earth & Discovery"),
+    "indian economy": (["indian economy", "india's economy", "india’s economy", "economy of india", "india economy",
+                        "indian gdp", "india's gdp", "india’s gdp", "india gdp"], "Concept", "Stock Market"),
+    "take-two": (["take-two", "take two interactive", "take-two interactive"], "Company", "Entertainment"),
+})
+ENTITIES["real madrid"] = (["real madrid", "real madrid cf", "los blancos"], "Team", "Football")
+ENTITIES["manchester united"] = (["manchester united", "manchester utd", "man united", "man utd", "man u", "mufc", "red devils",
+                                  "old trafford"], "Team", "Football")
+ENTITIES["anthropic"] = (["anthropic", "claude", "claude code", "claude opus", "claude sonnet", "claude haiku", "dario amodei"],
+                         "Company", "Technology")
+ENTITIES["openai"] = (["openai", "open ai", "chatgpt", "sam altman", "gpt-4", "gpt-4o", "gpt-5"], "Company", "Technology")
+
+# Aliases that are ordinary words/other things as well. They only count when one of the entity's
+# CONTEXT terms also appears in the same article, so "claude monet" or "apple pie" do not match.
+AMBIGUOUS: dict[str, set[str]] = {
+    "anthropic": {"claude"},
+    "google": {"gemini", "alphabet"},
+    "microsoft": {"copilot"},
+    "apple": {"apple"},
+    "tottenham": {"spurs"},
+    "manchester united": {"man u", "red devils", "old trafford"},
+    "champions league": {"ucl"},
+    "premier league": {"epl"},
+    "arsenal": {"arsenal"},
+    "chelsea": {"chelsea"},
+    "liverpool": {"liverpool"},
+    "barcelona": {"barcelona"},
+    "bayern munich": {"bayern"},
+    "marvel": {"marvel", "avengers"},
+    "fifa world cup": {"world cup"},
+    "rockstar games": {"rockstar"},
+    "dc studios": {"dc universe"},
+}
+CONTEXT: dict[str, set[str]] = {
+    "anthropic": {"anthropic", "ai", "chatbot", "model", "models", "llm", "openai", "assistant", "artificial intelligence", "amodei"},
+    "google": {"google", "ai", "model", "deepmind", "chatbot", "android", "pixel", "pichai", "chrome", "youtube", "search", "alphabet"},
+    "microsoft": {"microsoft", "github", "windows", "azure", "365", "ai", "assistant", "office"},
+    "apple": {"iphone", "ipad", "mac", "macbook", "ios", "tim cook", "app store", "cupertino", "siri", "vision pro", "apple inc", "tech", "shares", "stock"},
+    "tottenham": {"tottenham", "hotspur", "premier league", "football", "north london", "europa league", "champions league"},
+    "manchester united": {"united", "utd", "football", "premier league", "fa cup", "europa league", "champions league", "manager", "striker", "manchester"},
+    "champions league": {"football", "uefa", "soccer", "knockout", "final", "champions"},
+    "premier league": {"football", "premier", "club", "match", "fixtures", "soccer"},
+    "arsenal": {"football", "premier league", "gunners", "emirates", "arteta", "champions league", "striker", "match", "goal"},
+    "chelsea": {"football", "premier league", "stamford bridge", "blues", "match", "striker", "goal", "fc"},
+    "liverpool": {"fc", "football", "anfield", "premier league", "reds", "match", "striker", "goal", "klopp", "slot"},
+    "barcelona": {"fc", "football", "la liga", "camp nou", "match", "goal", "champions league", "copa del rey", "real madrid", "barca"},
+    "bayern munich": {"munich", "football", "bundesliga", "champions league", "match", "goal"},
+    "marvel": {"studios", "film", "movie", "comics", "mcu", "disney", "superhero", "series", "box office", "trailer", "spider-man", "x-men"},
+    "fifa world cup": {"fifa", "football", "soccer", "striker", "goalkeeper", "qualifier", "qualifiers", "penalty", "uefa"},
+    "rockstar games": {"games", "gta", "red dead", "take-two", "grand theft auto", "video game"},
+    "dc studios": {"dc", "comics", "gunn", "superman", "batman", "film", "movie"},
+}
+# Weaker "related" evidence: products, subsidiaries, parent companies, competitions, characters.
+RELATED: dict[str, list[str]] = {
+    "openai": ["dall-e", "sora", "microsoft-backed openai"],
+    "anthropic": [],
+    "google": ["deepmind", "youtube", "android", "waymo", "pixel", "chrome", "gmail", "sundar pichai"],
+    "google deepmind": ["alphabet", "google", "alphafold"],
+    "microsoft": ["azure", "windows", "xbox", "github", "linkedin", "satya nadella"],
+    "apple": ["tim cook", "app store", "macbook", "ipad", "siri", "ios"],
+    "nvidia": ["jensen huang", "geforce", "cuda", "blackwell"],
+    "tesla": ["elon musk", "cybertruck", "gigafactory"],
+    "meta": ["whatsapp", "mark zuckerberg", "threads", "oculus", "meta quest"],
+    "manchester united": ["ruben amorim", "erik ten hag", "united fans", "carrington"],
+    "real madrid": ["bernabeu", "santiago bernabeu", "santiago bernabéu", "bernabéu"],
+    "barcelona": ["camp nou", "la masia"],
+    "champions league": ["uefa", "uefa club competitions"],
+    "marvel": ["spider-man", "x-men", "iron man", "captain america", "black panther", "guardians of the galaxy", "deadpool", "fantastic four", "thor"],
+    "dc studios": ["james gunn", "superman", "batman", "wonder woman", "justice league"],
+    "artificial intelligence": ["chatgpt", "openai", "anthropic", "deepmind", "midjourney", "hugging face", "ai model", "ai models"],
+    "cybersecurity": ["cisa", "vulnerability", "vulnerabilities", "exploit", "cyber threat", "threat actor"],
+    "gaming": ["playstation", "xbox", "nintendo", "steam", "gta", "esport"],
+    "rockstar games": ["gta", "gta vi", "gta 6", "grand theft auto", "red dead redemption", "take-two", "take two interactive"],
+    "global politics": ["united nations", "un security council", "g20", "g7", "nato", "sanctions", "summit"],
+    "space exploration": ["nasa", "isro", "spacex", "esa", "artemis", "james webb", "chandrayaan", "mars rover", "rocket launch"],
+    "indian economy": ["rbi", "reserve bank of india", "sensex", "nifty", "rupee", "union budget", "niti aayog", "india's inflation", "india inflation"],
+    "isro": ["chandrayaan", "gaganyaan"],
+    "nasa": ["artemis", "james webb"],
+    "spacex": ["starship", "starlink", "elon musk"],
+}
+# Demonym/possessive forms folded onto the place name for unknown multi-word topics ("Indian Economy").
+DEMONYMS = {"indian": "india", "chinese": "china", "japanese": "japan", "russian": "russia", "ukrainian": "ukraine",
+            "israeli": "israel", "iranian": "iran", "british": "britain", "french": "france", "german": "germany",
+            "italian": "italy", "spanish": "spain", "brazilian": "brazil", "australian": "australia", "canadian": "canada",
+            "turkish": "turkey", "pakistani": "pakistan", "egyptian": "egypt", "nigerian": "nigeria", "korean": "korea",
+            "american": "america", "mexican": "mexico", "saudi": "saudi", "african": "africa", "european": "europe",
+            "asian": "asia", "palestinian": "palestine", "syrian": "syria", "afghan": "afghanistan"}
+
 # Followed-topic names the original app already accepted as aliases.
 LEGACY_TOPIC_ALIASES = {
     "man united": "manchester united", "open ai": "openai",
@@ -80,8 +183,22 @@ def _alias_regex(alias: str) -> re.Pattern:
 
 
 @lru_cache(maxsize=1)
-def _registry() -> dict[str, list[re.Pattern]]:
-    return {key: [_alias_regex(a) for a in aliases] for key, (aliases, _t, _c) in ENTITIES.items()}
+def _registry() -> dict[str, tuple[list[re.Pattern], list[re.Pattern], list[re.Pattern], list[re.Pattern]]]:
+    """key -> (plain patterns, ambiguous patterns, case-sensitive patterns, context patterns)."""
+    out = {}
+    for key, (aliases, _t, _c) in ENTITIES.items():
+        ambiguous = {a.lower() for a in AMBIGUOUS.get(key, set())}
+        plain, amb, case = [], [], []
+        for a in aliases:
+            if a.startswith("="):
+                case.append(re.compile(rf"(?<![A-Za-z0-9]){re.escape(a[1:])}(?![A-Za-z0-9])"))
+            elif a.lower() in ambiguous:
+                amb.append(_alias_regex(a))
+            else:
+                plain.append(_alias_regex(a))
+        ctx = [_alias_regex(c) for c in CONTEXT.get(key, set())]
+        out[key] = (plain, amb, case, ctx)
+    return out
 
 
 def entity_label(key: str) -> str:
@@ -91,10 +208,13 @@ def entity_label(key: str) -> str:
 
 def detect_entities(text: str, extra_topics: list[str] | None = None) -> list[str]:
     """Canonical entity keys mentioned in `text` (word-boundary matches only)."""
-    lowered = (text or "").lower().replace("’", "'")
+    original = (text or "").replace("’", "'")
+    lowered = original.lower()
     found = []
-    for key, patterns in _registry().items():
-        if any(p.search(lowered) for p in patterns):
+    for key, (plain, amb, case, ctx) in _registry().items():
+        if any(p.search(lowered) for p in plain) or any(p.search(original) for p in case):
+            found.append(key)
+        elif amb and any(p.search(lowered) for p in amb) and any(c.search(lowered) for c in ctx):
             found.append(key)
     # Followed topics that are not in the registry become ad-hoc entities.
     for name in extra_topics or []:

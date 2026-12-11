@@ -1,0 +1,16 @@
+{
+ "languages": [
+  {
+   "article_count": 3,
+   "code": "en",
+   "name": "English"
+  },
+  {
+   "article_count": 1,
+   "code": "es",
+   "name": "Spanish"
+  }
+ ],
+ "note": "Region, country and language come from the provider, the feed configuration or the publisher registry (see country_source / language_source on each story). Stories whose source did not state them are left unlabelled rather than guessed, so filtered counts can be lower than the archive total.",
+ "unlabelled_articles": 0
+}

@@ -34,7 +34,7 @@ def _bool(name: str, default: bool) -> bool:
 
 
 class Settings:
-    APP_VERSION = "0.5.0"
+    APP_VERSION = "0.7.0"
 
     # --- storage -----------------------------------------------------------
     DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./newspaper.db")
@@ -90,8 +90,55 @@ class Settings:
     # Optional key: GDELT + publisher RSS work without any credentials.
     NEWSDATA_API_KEY = os.getenv("NEWSDATA_API_KEY", "").strip()
 
+    NEWSDATA_BASE_URL = os.getenv("NEWSDATA_BASE_URL", "https://newsdata.io/api/1/latest")
+    # Free tier: 200 credits/day, 30 per 15 min, max 10 articles/request, 12 h delay (newsdata.io docs).
+    NEWSDATA_DAILY_REQUEST_LIMIT = _int("NEWSDATA_DAILY_REQUEST_LIMIT", 150)
+    NEWSDATA_MIN_INTERVAL_SECONDS = _float("NEWSDATA_MIN_INTERVAL_SECONDS", 35.0)
+    NEWSDATA_INTERVAL_MINUTES = _int("NEWSDATA_INTERVAL_MINUTES", 60)
+
+    GDELT_ENABLED = _bool("GDELT_ENABLED", True)
+    GDELT_URL = os.getenv("GDELT_URL", "https://api.gdeltproject.org/api/v2/doc/doc")
+    # GDELT publishes no rate limit; its own guidance is ~1 query per 10 s. Stay conservative.
+    GDELT_MIN_INTERVAL_SECONDS = _float("GDELT_MIN_INTERVAL_SECONDS", 10.0)
+    GDELT_MAX_QUERIES_PER_CYCLE = max(1, _int("GDELT_MAX_QUERIES_PER_CYCLE", 2))
+    GDELT_INTERVAL_MINUTES = _int("GDELT_INTERVAL_MINUTES", 15)
+    GDELT_TIMESPAN = os.getenv("GDELT_TIMESPAN", "24h")
+    GDELT_MAX_RECORDS = min(250, max(10, _int("GDELT_MAX_RECORDS", 75)))
+    GDELT_MAX_RETRIES = _int("GDELT_MAX_RETRIES", 2)
+    GDELT_CACHE_MINUTES = _int("GDELT_CACHE_MINUTES", 12)
+
+    RSS_ENABLED = _bool("RSS_ENABLED", True)
+    RSS_INTERVAL_MINUTES = _int("RSS_INTERVAL_MINUTES", 20)
+    RSS_TIMEOUT_SECONDS = _int("RSS_TIMEOUT_SECONDS", 18)
+    RSS_MAX_BYTES = _int("RSS_MAX_BYTES", 6 * 1024 * 1024)
+    RSS_MIN_HOST_INTERVAL_SECONDS = _float("RSS_MIN_HOST_INTERVAL_SECONDS", 1.0)
+    MAX_ENTRIES_PER_FEED = _int("MAX_ENTRIES_PER_FEED", 200)
+
+    GOOGLE_NEWS_ENABLED = _bool("GOOGLE_NEWS_ENABLED", True)
+    GOOGLE_NEWS_INTERVAL_MINUTES = _int("GOOGLE_NEWS_INTERVAL_MINUTES", 30)
+    GOOGLE_NEWS_MIN_INTERVAL_SECONDS = _float("GOOGLE_NEWS_MIN_INTERVAL_SECONDS", 3.0)
+    GOOGLE_NEWS_MAX_FEEDS_PER_CYCLE = max(1, _int("GOOGLE_NEWS_MAX_FEEDS_PER_CYCLE", 6))
+    TOPIC_DISCOVERY_ENABLED = _bool("TOPIC_DISCOVERY_ENABLED", True)
+
+    HTTP_USER_AGENT = os.getenv("HTTP_USER_AGENT", "TheDailyArchive/0.7 (+personal news reader)")
+    HTTP_MAX_RETRY_AFTER_SECONDS = _int("HTTP_MAX_RETRY_AFTER_SECONDS", 90)
+
+    # --- event grouping ----------------------------------------------------
+    EVENT_WINDOW_HOURS = _int("EVENT_WINDOW_HOURS", 96)
+    EVENT_SIMILARITY_THRESHOLD = _float("EVENT_SIMILARITY_THRESHOLD", 0.33)
+
     # --- background jobs ---------------------------------------------------
     DISABLE_SCHEDULER = _bool("DISABLE_SCHEDULER", False)
+    SYNC_TICK_SECONDS = _int("SYNC_TICK_SECONDS", 30)
+    SYNC_STARTUP_DELAY_SECONDS = _int("SYNC_STARTUP_DELAY_SECONDS", 5)
+    SYNC_BETWEEN_JOBS_SECONDS = _float("SYNC_BETWEEN_JOBS_SECONDS", 2.0)
+    SYNC_LEASE_SECONDS = _int("SYNC_LEASE_SECONDS", 900)
+    SYNC_RUN_HISTORY = _int("SYNC_RUN_HISTORY", 200)
+
+    # --- production --------------------------------------------------------
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+    LOG_DIR = os.getenv("LOG_DIR", "")   # empty = stderr only
+    ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "").strip()   # optional: protects POST /api/sync etc. when set
 
 
 settings = Settings()

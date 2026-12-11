@@ -1,0 +1,32 @@
+# /etc/systemd/system/daily-archive.service
+# Install:  see docs/DEPLOYMENT.md  (section "Bare-metal Ubuntu with systemd")
+[Unit]
+Description=The Daily Archive (FastAPI backend)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dailyarchive
+Group=dailyarchive
+WorkingDirectory=/opt/daily-archive/backend
+EnvironmentFile=/etc/daily-archive/backend.env
+# One worker: the scheduler is in-process and SQLite is single-writer.
+ExecStart=/opt/daily-archive/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --timeout-graceful-shutdown 20
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=40
+KillSignal=SIGTERM
+
+# Hardening: the service can only write its data and log directories.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/daily-archive /var/log/daily-archive
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

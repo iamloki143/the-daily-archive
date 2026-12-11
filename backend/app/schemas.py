@@ -29,6 +29,7 @@ class ExplainRequest(BaseModel):
 class TopicCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     type: str = Field(default="Other", max_length=40)
+    aliases: list[str] = Field(default_factory=list, max_length=10)   # optional extra names (e.g. "Man Utd")
 
     @field_validator("name")
     @classmethod
@@ -37,6 +38,12 @@ class TopicCreate(BaseModel):
         if not value:
             raise ValueError("Enter a topic between 1 and 120 characters.")
         return value
+
+    @field_validator("aliases")
+    @classmethod
+    def clean_aliases(cls, value: list[str]) -> list[str]:
+        cleaned = [a.strip() for a in value if isinstance(a, str) and 2 <= len(a.strip()) <= 80]
+        return list(dict.fromkeys(cleaned))
 
     @field_validator("type")
     @classmethod

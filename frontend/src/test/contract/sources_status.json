@@ -1,0 +1,366 @@
+{
+ "feeds": [],
+ "provider_health": [
+  {
+   "configured": true,
+   "consecutive_failures": 0,
+   "enabled": true,
+   "interval_minutes": 360,
+   "last_error": null,
+   "last_finished_at": "2026-12-11T05:50:55.288274+00:00",
+   "last_inserted": 0,
+   "last_requests": 0,
+   "last_started_at": "2026-12-11T05:50:55.274845+00:00",
+   "last_success_at": "2026-12-11T05:50:55.288314+00:00",
+   "next_due_at": "2026-12-11T11:50:55.288324+00:00",
+   "provider": "maintenance",
+   "sources": {
+    "disabled": 0,
+    "error": 0,
+    "ok": 0,
+    "tracked": 0
+   },
+   "status": "ok",
+   "total_inserted": 0
+  },
+  {
+   "configured": true,
+   "consecutive_failures": 0,
+   "enabled": false,
+   "interval_minutes": 30,
+   "last_error": null,
+   "last_finished_at": null,
+   "last_inserted": 0,
+   "last_requests": 0,
+   "last_started_at": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "provider": "topics",
+   "sources": {
+    "disabled": 0,
+    "error": 0,
+    "ok": 0,
+    "tracked": 0
+   },
+   "status": "idle",
+   "total_inserted": 0
+  },
+  {
+   "configured": true,
+   "consecutive_failures": 0,
+   "enabled": true,
+   "interval_minutes": 20,
+   "last_error": null,
+   "last_finished_at": null,
+   "last_inserted": 0,
+   "last_requests": 0,
+   "last_started_at": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "provider": "rss",
+   "sources": {
+    "disabled": 0,
+    "error": 0,
+    "ok": 0,
+    "tracked": 0
+   },
+   "status": "idle",
+   "total_inserted": 0
+  },
+  {
+   "configured": true,
+   "consecutive_failures": 0,
+   "enabled": true,
+   "interval_minutes": 30,
+   "last_error": null,
+   "last_finished_at": null,
+   "last_inserted": 0,
+   "last_requests": 0,
+   "last_started_at": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "provider": "google_news",
+   "sources": {
+    "disabled": 0,
+    "error": 0,
+    "ok": 0,
+    "tracked": 0
+   },
+   "status": "idle",
+   "total_inserted": 0
+  },
+  {
+   "configured": true,
+   "consecutive_failures": 0,
+   "enabled": true,
+   "interval_minutes": 15,
+   "last_error": null,
+   "last_finished_at": null,
+   "last_inserted": 0,
+   "last_requests": 0,
+   "last_started_at": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "provider": "gdelt",
+   "sources": {
+    "disabled": 0,
+    "error": 0,
+    "ok": 0,
+    "tracked": 0
+   },
+   "status": "idle",
+   "total_inserted": 0
+  },
+  {
+   "configured": false,
+   "consecutive_failures": 0,
+   "daily_request_limit": 150,
+   "daily_requests_used": 0,
+   "enabled": false,
+   "interval_minutes": 60,
+   "last_error": null,
+   "last_finished_at": null,
+   "last_inserted": 0,
+   "last_requests": 0,
+   "last_started_at": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "provider": "newsdata",
+   "sources": {
+    "disabled": 0,
+    "error": 0,
+    "ok": 0,
+    "tracked": 0
+   },
+   "status": "idle",
+   "total_inserted": 0
+  }
+ ],
+ "providers": {
+  "gdelt": {
+   "consecutive_failures": 0,
+   "enabled": true,
+   "last_error": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "requires_key": false,
+   "status": "idle"
+  },
+  "google_news": {
+   "consecutive_failures": 0,
+   "enabled": true,
+   "last_error": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "requires_key": false,
+   "status": "idle"
+  },
+  "newsdata": {
+   "configured": false,
+   "consecutive_failures": 0,
+   "enabled": false,
+   "last_error": null,
+   "last_success_at": null,
+   "next_due_at": null,
+   "requires_key": true,
+   "status": "idle"
+  }
+ },
+ "publisher_feed_count": 95,
+ "sync": {
+  "added": 0,
+  "checked": 0,
+  "counters_describe": "last_finished_run",
+  "current_run": null,
+  "errors": [],
+  "last_finished_at": "2026-12-11T05:50:55.290069+00:00",
+  "last_run": {
+   "articles": {
+    "duplicate_headline": 0,
+    "duplicate_url": 0,
+    "inserted": 0,
+    "invalid": 0,
+    "received": 0,
+    "refreshed": 0
+   },
+   "detail": {
+    "cache_purged": 0,
+    "events": {
+     "considered": 1,
+     "events_total": 1,
+     "events_touched": 0
+    },
+    "events_pruned": 0,
+    "legacy_backfilled": 0,
+    "outcomes": {
+     "maintenance": "ok"
+    },
+    "reconciled": true,
+    "topic_sync": {
+     "backfilled": 0,
+     "incremental": 0
+    }
+   },
+   "errors": [],
+   "finished_at": "2026-12-11T05:50:55.290069+00:00",
+   "id": 1,
+   "live_articles_after": 4,
+   "live_articles_before": 4,
+   "providers": [
+    "maintenance"
+   ],
+   "sources": {
+    "failed": 0,
+    "ok": 0,
+    "skipped": 0,
+    "total": 0
+   },
+   "started_at": "2026-12-11T05:50:55.270297+00:00",
+   "status": "ok",
+   "trigger": "manual"
+  },
+  "last_started_at": "2026-12-11T05:50:55.270297+00:00",
+  "last_success_at": "2026-12-11T05:50:55.290069+00:00",
+  "live_articles": 4,
+  "message": "Last run (maintenance): 0 new stories from 0/0 sources (0 duplicates skipped, 0 failed).",
+  "provider_status": {
+   "gdelt": {
+    "configured": true,
+    "consecutive_failures": 0,
+    "enabled": true,
+    "interval_minutes": 15,
+    "last_error": null,
+    "last_finished_at": null,
+    "last_inserted": 0,
+    "last_requests": 0,
+    "last_started_at": null,
+    "last_success_at": null,
+    "next_due_at": null,
+    "provider": "gdelt",
+    "sources": {
+     "disabled": 0,
+     "error": 0,
+     "ok": 0,
+     "tracked": 0
+    },
+    "status": "idle",
+    "total_inserted": 0
+   },
+   "google_news": {
+    "configured": true,
+    "consecutive_failures": 0,
+    "enabled": true,
+    "interval_minutes": 30,
+    "last_error": null,
+    "last_finished_at": null,
+    "last_inserted": 0,
+    "last_requests": 0,
+    "last_started_at": null,
+    "last_success_at": null,
+    "next_due_at": null,
+    "provider": "google_news",
+    "sources": {
+     "disabled": 0,
+     "error": 0,
+     "ok": 0,
+     "tracked": 0
+    },
+    "status": "idle",
+    "total_inserted": 0
+   },
+   "maintenance": {
+    "configured": true,
+    "consecutive_failures": 0,
+    "enabled": true,
+    "interval_minutes": 360,
+    "last_error": null,
+    "last_finished_at": "2026-12-11T05:50:55.288274+00:00",
+    "last_inserted": 0,
+    "last_requests": 0,
+    "last_started_at": "2026-12-11T05:50:55.274845+00:00",
+    "last_success_at": "2026-12-11T05:50:55.288314+00:00",
+    "next_due_at": "2026-12-11T11:50:55.288324+00:00",
+    "provider": "maintenance",
+    "sources": {
+     "disabled": 0,
+     "error": 0,
+     "ok": 0,
+     "tracked": 0
+    },
+    "status": "ok",
+    "total_inserted": 0
+   },
+   "newsdata": {
+    "configured": false,
+    "consecutive_failures": 0,
+    "daily_request_limit": 150,
+    "daily_requests_used": 0,
+    "enabled": false,
+    "interval_minutes": 60,
+    "last_error": null,
+    "last_finished_at": null,
+    "last_inserted": 0,
+    "last_requests": 0,
+    "last_started_at": null,
+    "last_success_at": null,
+    "next_due_at": null,
+    "provider": "newsdata",
+    "sources": {
+     "disabled": 0,
+     "error": 0,
+     "ok": 0,
+     "tracked": 0
+    },
+    "status": "idle",
+    "total_inserted": 0
+   },
+   "rss": {
+    "configured": true,
+    "consecutive_failures": 0,
+    "enabled": true,
+    "interval_minutes": 20,
+    "last_error": null,
+    "last_finished_at": null,
+    "last_inserted": 0,
+    "last_requests": 0,
+    "last_started_at": null,
+    "last_success_at": null,
+    "next_due_at": null,
+    "provider": "rss",
+    "sources": {
+     "disabled": 0,
+     "error": 0,
+     "ok": 0,
+     "tracked": 0
+    },
+    "status": "idle",
+    "total_inserted": 0
+   },
+   "topics": {
+    "configured": true,
+    "consecutive_failures": 0,
+    "enabled": false,
+    "interval_minutes": 30,
+    "last_error": null,
+    "last_finished_at": null,
+    "last_inserted": 0,
+    "last_requests": 0,
+    "last_started_at": null,
+    "last_success_at": null,
+    "next_due_at": null,
+    "provider": "topics",
+    "sources": {
+     "disabled": 0,
+     "error": 0,
+     "ok": 0,
+     "tracked": 0
+    },
+    "status": "idle",
+    "total_inserted": 0
+   }
+  },
+  "running": false,
+  "successful_feeds": 0,
+  "total_feeds": 0
+ }
+}

@@ -1,0 +1,16 @@
+[
+ {
+  "aliases": [
+   "Delhi",
+   "New Delhi"
+  ],
+  "created_at": "2026-12-11T05:50:55.248964+00:00",
+  "id": 1,
+  "last_discovery_at": null,
+  "last_discovery_status": "disabled",
+  "matching_articles": 3,
+  "name": "Delhi",
+  "resolved_entity": null,
+  "type": "Other"
+ }
+]

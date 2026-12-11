@@ -1,0 +1,28 @@
+{
+ "has_more": false,
+ "items": [
+  {
+   "article_count": 3,
+   "category": "World Politics",
+   "first_reported_at": "2026-12-11T00:50:55.026224+00:00",
+   "id": 1,
+   "image_url": null,
+   "languages": [
+    "en"
+   ],
+   "latest_update_at": "2026-12-11T03:50:55.219724+00:00",
+   "mentioned_countries": [],
+   "publisher_count": 3,
+   "reporting_countries": [
+    "GB",
+    "IN",
+    "QA"
+   ],
+   "title": "Fire in Delhi market kills five",
+   "title_article_id": 1
+  }
+ ],
+ "limit": 20,
+ "offset": 0,
+ "total": 1
+}

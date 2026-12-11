@@ -1,0 +1,93 @@
+{
+ "articles_total": 4,
+ "followed_topics": [
+  {
+   "aliases": [
+    "Delhi",
+    "New Delhi"
+   ],
+   "ambiguous_aliases_need_context": [],
+   "id": 1,
+   "last_backfill_at": "2026-12-11T05:50:55.256386+00:00",
+   "last_discovery_at": null,
+   "last_discovery_status": "disabled",
+   "matching_articles": 3,
+   "name": "Delhi",
+   "newest_match_published_at": "2026-12-11T03:50:55.219724+00:00",
+   "note": null,
+   "profile_hash": "ec9fe545c22e0e66",
+   "related_terms": [],
+   "resolved_entity": null,
+   "type": "Other"
+  }
+ ],
+ "mode": "personalized",
+ "reading_history_articles": 0,
+ "scoring": {
+  "category_bonus": 0.12,
+  "duplicate_penalty_event": 0.3,
+  "duplicate_penalty_headline": 0.5,
+  "freshness_half_life_hours": 48.0,
+  "freshness_max": 0.15,
+  "history_cap": 0.1,
+  "history_per_entity": 0.05,
+  "multi_topic_weight": 0.3,
+  "read_penalty": 0.15,
+  "relevance_cap": 1.6
+ },
+ "top": [
+  {
+   "article_id": 1,
+   "breakdown": {
+    "category": 0.0,
+    "duplicate_penalty": 0.0,
+    "duplicate_reason": "",
+    "freshness": 0.14,
+    "history": 0.0,
+    "read_penalty": -0.0,
+    "relevance": 1.0,
+    "source_quality": 0.015
+   },
+   "reasons": [
+    "Because you follow Delhi — the headline mentions it."
+   ],
+   "score": 1.155
+  },
+  {
+   "article_id": 2,
+   "breakdown": {
+    "category": 0.0,
+    "duplicate_penalty": -0.3,
+    "duplicate_reason": "same developing story",
+    "freshness": 0.142,
+    "history": 0.0,
+    "read_penalty": -0.0,
+    "relevance": 1.0,
+    "source_quality": 0.01
+   },
+   "reasons": [
+    "Because you follow Delhi — the headline mentions it.",
+    "New development in a topic you follow."
+   ],
+   "score": 0.852
+  },
+  {
+   "article_id": 3,
+   "breakdown": {
+    "category": 0.0,
+    "duplicate_penalty": -0.3,
+    "duplicate_reason": "same developing story",
+    "freshness": 0.146,
+    "history": 0.0,
+    "read_penalty": -0.0,
+    "relevance": 1.0,
+    "source_quality": 0.0
+   },
+   "reasons": [
+    "Because you follow Delhi — the headline mentions it.",
+    "New development in a topic you follow."
+   ],
+   "score": 0.846
+  }
+ ]
+}

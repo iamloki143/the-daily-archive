@@ -1,0 +1,94 @@
+{
+ "article_count": 3,
+ "category": "World Politics",
+ "first_reported_at": "2026-12-11T00:50:55.026224+00:00",
+ "id": 1,
+ "label_note": "Labels are automatic heuristics from the headline and URL (e.g. /opinion/, 'could', 'reportedly'). They are not fact-checking; open the publisher's report to judge the evidence.",
+ "languages": [
+  "en"
+ ],
+ "latest_update_at": "2026-12-11T03:50:55.219724+00:00",
+ "mentioned_countries": [],
+ "method_note": "Reports are grouped automatically by headline similarity and shared named entities within a time window. The event title is one of the publishers' own headlines. Nothing here is summarised or rewritten; open each report at its publisher.",
+ "publisher_count": 3,
+ "publishers": [
+  {
+   "country_code": "GB",
+   "domain": "bbc.co.uk",
+   "language_code": "en",
+   "name": "BBC News",
+   "reports": 1
+  },
+  {
+   "country_code": "QA",
+   "domain": "aljazeera.com",
+   "language_code": "en",
+   "name": "Al Jazeera",
+   "reports": 1
+  },
+  {
+   "country_code": "IN",
+   "domain": "thehindu.com",
+   "language_code": "en",
+   "name": "The Hindu",
+   "reports": 1
+  }
+ ],
+ "reporting_countries": [
+  "GB",
+  "IN",
+  "QA"
+ ],
+ "timeline": [
+  {
+   "article_id": 1,
+   "country_code": "GB",
+   "headline": "Fire in Delhi market kills five",
+   "language_code": "en",
+   "latest_update_at": null,
+   "published_at": "2026-12-11T00:50:55.026224+00:00",
+   "publisher": "BBC News",
+   "publisher_domain": "bbc.co.uk",
+   "source_url": "https://www.bbc.co.uk/news/world-1",
+   "time_basis": "published",
+   "time_note": "",
+   "type": "report",
+   "type_label": "Reported",
+   "via": "BBC News"
+  },
+  {
+   "article_id": 2,
+   "country_code": "QA",
+   "headline": "Five dead in Delhi market fire",
+   "language_code": "en",
+   "latest_update_at": null,
+   "published_at": "2026-12-11T01:50:55.148749+00:00",
+   "publisher": "Al Jazeera",
+   "publisher_domain": "aljazeera.com",
+   "source_url": "https://www.aljazeera.com/news/2",
+   "time_basis": "published",
+   "time_note": "",
+   "type": "report",
+   "type_label": "Reported",
+   "via": "Al Jazeera"
+  },
+  {
+   "article_id": 3,
+   "country_code": "IN",
+   "headline": "Delhi market fire: death toll rises to seven",
+   "language_code": "en",
+   "latest_update_at": null,
+   "published_at": "2026-12-11T03:50:55.219724+00:00",
+   "publisher": "The Hindu",
+   "publisher_domain": "thehindu.com",
+   "source_url": "https://www.thehindu.com/news/3",
+   "time_basis": "published",
+   "time_note": "",
+   "type": "report",
+   "type_label": "Reported",
+   "via": "The Hindu"
+  }
+ ],
+ "title": "Fire in Delhi market kills five",
+ "title_article_id": 1
+}

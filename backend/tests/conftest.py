@@ -9,6 +9,8 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TMP}/test.db"
 os.environ["DISABLE_SCHEDULER"] = "1"
 os.environ["EXTERNAL_NEWS_ENABLED"] = "0"
 os.environ["WIKIPEDIA_ENABLED"] = "0"
+os.environ["TOPIC_DISCOVERY_ENABLED"] = "0"   # tests must never reach the network
+os.environ.pop("NEWSDATA_API_KEY", None)
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://127.0.0.1:6390/0")
 os.environ["REDIS_RETRY_SECONDS"] = "0"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -102,3 +104,45 @@ def fake_ollama(monkeypatch):
     monkeypatch.setattr(chat_service, "generate_ollama_text", fake)
     monkeypatch.setattr(explanation_service, "generate_ollama_text", fake)
     return calls
+
+
+def _wipe(keep_prefs=True):
+    from app.database import SessionLocal
+    from app.models import Base, Preference
+    db = SessionLocal()
+    for table in reversed(Base.metadata.sorted_tables):
+        if table.name != "preferences":
+            db.execute(table.delete())
+    for pref in db.query(Preference).all():
+        pref.followed = True                    # tests must not leak section preferences into each other
+    db.commit()
+    db.close()
+
+
+@pytest.fixture()
+def blank(client):
+    """The API client with an EMPTY archive (no seed stories); cleans up after itself so later tests
+    that share the database see no leftovers (articles, followed topics, matches, events)."""
+    _wipe()
+    from app import cache_service, retrieval
+    cache_service.bump_generation()
+    retrieval.reset_index()
+    yield client
+    _wipe()
+    cache_service.bump_generation()
+    retrieval.reset_index()
+
+
+def make_entry(title, link=None, summary="", published=None, **extra):
+    from datetime import datetime, timedelta, timezone
+    published = published or (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+    n = abs(hash(title)) % 10**8
+    return {"title": title, "link": link or f"https://news.example.org/a/{n}", "summary": summary,
+            "published": published, **extra}
+
+
+def ingest(entries, provider="rss", feed=None, index=True):
+    """Run the real pipeline (ingest + topic matching + events) against the test database."""
+    from app.ingestion import ingest_and_index
+    return ingest_and_index(entries, provider=provider, feed=feed or {"key": "rss:test", "publisher": "Test Wire",
+                                                                       "category": "World Politics", "country": "GB", "language": "en"})

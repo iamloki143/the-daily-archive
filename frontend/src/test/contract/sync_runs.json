@@ -1,0 +1,49 @@
+{
+ "runs": [
+  {
+   "articles": {
+    "duplicate_headline": 0,
+    "duplicate_url": 0,
+    "inserted": 0,
+    "invalid": 0,
+    "received": 0,
+    "refreshed": 0
+   },
+   "detail": {
+    "cache_purged": 0,
+    "events": {
+     "considered": 1,
+     "events_total": 1,
+     "events_touched": 0
+    },
+    "events_pruned": 0,
+    "legacy_backfilled": 0,
+    "outcomes": {
+     "maintenance": "ok"
+    },
+    "reconciled": true,
+    "topic_sync": {
+     "backfilled": 0,
+     "incremental": 0
+    }
+   },
+   "errors": [],
+   "finished_at": "2026-12-11T05:50:55.290069+00:00",
+   "id": 1,
+   "live_articles_after": 4,
+   "live_articles_before": 4,
+   "providers": [
+    "maintenance"
+   ],
+   "sources": {
+    "failed": 0,
+    "ok": 0,
+    "skipped": 0,
+    "total": 0
+   },
+   "started_at": "2026-12-11T05:50:55.270297+00:00",
+   "status": "ok",
+   "trigger": "manual"
+  }
+ ]
+}

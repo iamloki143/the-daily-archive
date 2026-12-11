@@ -1,0 +1,4 @@
+{
+ "code": "invalid_request",
+ "detail": "Unknown region 'Atlantis'. Choose one of: Worldwide, Asia, Europe, North America, South America, Africa, Middle East, Oceania, India."
+}

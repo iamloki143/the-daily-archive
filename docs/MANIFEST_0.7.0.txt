@@ -1,0 +1,100 @@
+THE DAILY ARCHIVE 0.7.0 - integration manifest
+generated 2026-12-11 05:55 UTC
+Paths are relative to the project root (the-daily-archive/). A = new file, M = replaces your existing file.
+Not included on purpose: .env files, databases (*.db, -wal, -shm, backups), node_modules, .venv, caches, dist, backups/, personal-newspaper/.
+
+MODIFIED (25)
+  M  .gitignore   - ignore runtime data/ and logs/ directories
+  M  README.md   - 0.7.0 overview, new endpoints, test commands; stale NHK/20-minute statements corrected
+  M  backend/.env.example   - documents every new setting (providers, pacing, scheduler, logging, ADMIN_TOKEN); no secrets
+  M  backend/app/config.py   - new settings: GDELT/RSS/Google News/NewsData pacing, scheduler, logging, ADMIN_TOKEN; version 0.7.0
+  M  backend/app/feed_service.py   - now a compatibility facade over the new pipeline (old imports keep working); no longer invents 'now' dates
+  M  backend/app/global_news_service.py   - compatibility shim over app.providers (old tests/imports keep working) + provider_status()
+  M  backend/app/main.py   - lifespan starts/stops the scheduler, rotating logs, consistent error bodies, CORS exposes pagination headers, world router
+  M  backend/app/migrations.py   - ADDITIVE columns/indexes for 0.7.0 (no data touched); nullable source_quality to keep integrity_check clean
+  M  backend/app/models.py   - new Article provenance columns; new tables: topic_matches, events, event_articles, provider_state, source_state, sync_runs, provider_cache, sync_lease
+  M  backend/app/news_sources.py   - REWRITTEN registry: ~95 feeds with country/language/quality, NHK 404 replaced, GDELT query plan, Google News editions, publisher registry
+  M  backend/app/recommendation_service.py   - REWRITTEN ranking: persisted topic matches, back-fill on follow, transparent score, honest reasons, diagnostics (public API kept)
+  M  backend/app/routers/news.py   - filters + pagination, persisted follow/unfollow, non-blocking sync, richer recommendations, provider/source status (all old routes kept)
+  M  backend/app/routers/system.py   - deep health: database, providers, scheduler
+  M  backend/app/schemas.py   - TopicCreate accepts optional aliases
+  M  backend/app/serializers.py   - additive provenance fields; event_id batch attach
+  M  backend/app/topics.py   - entity registry extended (concepts, related terms, ambiguity/context rules); ambiguity- and case-aware detection
+  M  backend/tests/conftest.py   - self-cleaning `blank` fixture, helpers, tests never touch the network
+  M  frontend/.env.example   - VITE_API_URL optional; default is relative /api
+  M  frontend/src/App.tsx   - new pages, For You feed + empty states, topic aliases/feedback, non-blocking sync with polling, error boundaries
+  M  frontend/src/api.ts   - relative /api default (no localhost), new endpoints, runSync() polling
+  M  frontend/src/components/ArticlePage.tsx   - provenance panel and developing-story timeline
+  M  frontend/src/components/StoryCards.tsx   - country/language tags, 'first seen' date flag, recommendation reasons
+  M  frontend/src/style.css   - styles for the new UI (appended)
+  M  frontend/src/types.ts   - types for provenance, events, feed, provider health (verified against real API fixtures)
+  M  frontend/vite.config.ts   - dev proxy /api -> backend
+
+ADDED (67)
+  A  .dockerignore   - keeps secrets/databases/dependencies out of Docker builds
+  A  .env.example   - Docker Compose settings (copy to .env)
+  A  backend/.dockerignore   - Docker ignore for the backend image
+  A  backend/Dockerfile   - backend image (non-root, single worker, healthcheck)
+  A  backend/app/deps.py   - optional ADMIN_TOKEN guard for maintenance endpoints
+  A  backend/app/events.py   - developing stories: grouping, aggregates, timelines
+  A  backend/app/geo.py   - country/region/language normalisation (never infers from topic)
+  A  backend/app/http_client.py   - polite HTTP: spacing, exponential backoff, Retry-After, size caps
+  A  backend/app/ingestion.py   - single ingestion pipeline: dedupe, dates, provenance, counters, legacy back-fill
+  A  backend/app/langid.py   - conservative dependency-free language detection
+  A  backend/app/providers/__init__.py   - providers package
+  A  backend/app/providers/gdelt.py   - GDELT DOC 2.0 provider with rate-limit detection
+  A  backend/app/providers/google_news.py   - Google News RSS provider
+  A  backend/app/providers/newsdata.py   - optional NewsData.io provider (quota-aware, always sends a filter)
+  A  backend/app/providers/rss.py   - hardened RSS/Atom parser and fetcher
+  A  backend/app/routers/world.py   - global news, regions/languages/countries, events, providers, sync runs
+  A  backend/app/sync_manager.py   - scheduler, DB lease, provider jobs, GDELT rotation/cache, persisted health, run history
+  A  backend/app/text_utils.py   - URL/headline/date/similarity helpers
+  A  backend/app/tools/__init__.py   - tools package
+  A  backend/app/tools/verify_feeds.py   - LIVE read-only probe of every configured source (run on your server)
+  A  backend/app/topic_matching.py   - dynamic topic profiles and article matching
+  A  backend/scripts/export_contract_fixtures.py   - dumps real API responses for frontend contract tests
+  A  backend/tests/test_api_world.py   - tests
+  A  backend/tests/test_contract_fixtures.py   - tests
+  A  backend/tests/test_events.py   - tests
+  A  backend/tests/test_http_client.py   - tests
+  A  backend/tests/test_ingestion.py   - tests
+  A  backend/tests/test_migration_070.py   - tests
+  A  backend/tests/test_providers.py   - tests
+  A  backend/tests/test_recommendation_engine.py   - tests
+  A  backend/tests/test_sync_manager.py   - tests
+  A  deploy/backup.sh   - verified online SQLite backup with rotation
+  A  deploy/daily-archive.service   - systemd unit (hardened, 1 worker)
+  A  deploy/nginx-host.conf.example   - nginx server block for bare-metal installs
+  A  deploy/nginx.conf   - nginx config used by the web container
+  A  deploy/restore.sh   - verified restore
+  A  docker-compose.yml   - backend + nginx web (+ optional redis profile); persistent volumes; backend not published
+  A  docs/DEPLOYMENT.md   - deployment, backup/restore, security, SQLite limits
+  A  docs/INTEGRATION_0.7.0.md   - step-by-step commands to apply this update
+  A  docs/MANIFEST_0.7.0.txt   - this manifest
+  A  docs/NEWS_PIPELINE.md   - providers, pipeline rules, counters, recommendations, limitations
+  A  frontend/Dockerfile   - multi-stage: build React, serve with nginx
+  A  frontend/src/App.test.tsx   - frontend tests
+  A  frontend/src/api.test.ts   - frontend tests
+  A  frontend/src/components/DevelopingStories.test.tsx   - frontend tests
+  A  frontend/src/components/DevelopingStories.tsx   - new UI component
+  A  frontend/src/components/ErrorBoundary.test.tsx   - frontend tests
+  A  frontend/src/components/ErrorBoundary.tsx   - new UI component
+  A  frontend/src/components/SourcesPanel.test.tsx   - frontend tests
+  A  frontend/src/components/SourcesPanel.tsx   - new UI component
+  A  frontend/src/components/StoryCards.test.tsx   - frontend tests
+  A  frontend/src/components/WorldDesk.test.tsx   - frontend tests
+  A  frontend/src/components/WorldDesk.tsx   - new UI component
+  A  frontend/src/test/contract/article.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/error_422.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/event_detail.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/events.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/global_news.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/languages.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/recommendation_diagnostics.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/recommendation_feed.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/regions.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/sources_status.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/sync_runs.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/sync_status.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/topic_created.json   - real-API contract fixture (synthetic data)
+  A  frontend/src/test/contract/topics.json   - real-API contract fixture (synthetic data)

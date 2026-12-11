@@ -1,4 +1,6 @@
-# The Daily Archive — v0.5.0 (intelligent personal newspaper)
+# The Daily Archive — v0.7.0 (global personal newspaper)
+
+> **0.7.0** adds a reliable multi-provider global news engine, developing stories with timelines, a dynamic explainable recommendation engine, a background sync system with persisted provider health, and production deployment files. Start with [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/NEWS_PIPELINE.md](docs/NEWS_PIPELINE.md). Upgrading from 0.5/0.6: [docs/INTEGRATION_0.7.0.md](docs/INTEGRATION_0.7.0.md).
 
 React + TypeScript + Vite frontend, FastAPI + SQLAlchemy + SQLite backend, local Ollama, optional Redis.
 No cloud AI, no Firebase, no API keys required.
@@ -113,10 +115,10 @@ new tables are created automatically by the additive migration.
 The backend combines three source layers into the same SQLite archive:
 
 - **GDELT DOC API**: keyless global discovery across international reporting. The sync uses six broad desks (world affairs, business, technology, science, sports and entertainment) and queries a rolling 24-hour window. GDELT requests are spaced to avoid hammering the service.
-- **Publisher RSS**: direct feeds from international and regional publishers (BBC, Al Jazeera, The Guardian, Deutsche Welle, France 24, NPR, CBC, NHK World, ABC Australia, Channel News Asia, and others).
+- **Publisher RSS**: ~95 feeds from international, regional and non-English publishers (BBC incl. its regional and language services, Al Jazeera, The Guardian, DW, France 24, NPR, CBC, ABC Australia, NHK (Japanese), Le Monde, El País, The Hindu, …). The old NHK World feed returned HTTP 404 and was replaced. See `backend/app/news_sources.py`.
 - **NewsData.io (optional)**: set `NEWSDATA_API_KEY` in `backend/.env` to activate its free tier. No key is required for GDELT or RSS.
 
-Copy `backend/.env.example` to `backend/.env` if you want to configure the optional provider. Never commit API keys. The backend runs a sync at startup and then every 20 minutes by default. You can also trigger `POST /api/sync`.
+Copy `backend/.env.example` to `backend/.env` if you want to configure the optional provider. Never commit API keys. A background scheduler (one controlled asyncio task) runs each provider on its own interval (RSS 20 min, Google News 30 min, GDELT 15 min with 2 rotated queries per cycle, NewsData 60 min if keyed) and records every run. `POST /api/sync` starts a sync in the background and returns immediately; poll `GET /api/sync/status`.
 
 Monitoring endpoints:
 
@@ -125,3 +127,23 @@ Monitoring endpoints:
 - `GET /api/sync/status` — last sync totals and live archive count.
 
 GDELT articles retain source country and language metadata when supplied by the provider. The local archive stores discovered stories over time; GDELT itself is a rolling discovery window, not a complete historical database. Free provider quotas, publisher coverage, language indexing and feed reliability mean no free service can guarantee every story from every country. Forecasts or likely next developments should be labelled analysis, not reported as fact.
+
+## What's new in 0.7.0
+
+* **Providers & throttling** – GDELT queries are rotated, strictly sequential, cached, retried with exponential backoff / `Retry-After`, and failures are persisted and recovered later. Google News RSS editions, publisher RSS and optional NewsData.io all share one ingestion pipeline; a failing source never affects the others.
+* **Archive integrity** – URL normalisation, same-publisher duplicate detection, original publication dates never overwritten, `date_basis` provenance, country/language **with the source of each value** (never guessed), exact sync counters reconciled against `COUNT(*)`.
+* **Global desk** – region (Asia, Europe, North America, South America, Africa, Middle East, Oceania, India), language and desk filters, pagination, provenance panel on every article.
+* **Developing stories** – reports of the same event from different publishers grouped with a chronological, attributed timeline (`/api/events`).
+* **Recommendations** – follow *any* topic (optional aliases); matches are persisted and back-filled immediately; ranking is a transparent score; every reason shown is derived from a component that actually applied (`/api/recommendations/feed`, `/diagnostics`).
+* **Operations** – `/api/providers`, `/api/sources/status`, `/api/sync/runs`, deep health, optional `ADMIN_TOKEN`, rotating logs, Dockerfiles + compose, nginx and systemd configs, backup/restore scripts, `python -m app.tools.verify_feeds` for live source checks.
+
+### New / changed endpoints (all old routes are unchanged)
+`GET /api/global/news` · `GET /api/regions|languages|countries` · `GET /api/events` · `GET /api/events/{id}` · `POST /api/events/rebuild` · `GET /api/providers` · `GET /api/sync/runs` · `GET /api/recommendations/feed` · `GET /api/recommendations/diagnostics`.
+Extended: `/api/news` and `/api/search` gain `region, country, language, provider, since, until, sort, offset` (array response preserved; totals in `X-Total-Count`); `POST /api/topics` accepts `aliases` and returns `matching_articles`; `POST /api/sync` is non-blocking (`?wait=true` to wait, `?provider=rss,gdelt`); every article carries provenance fields.
+
+### Tests
+```bash
+cd backend && pytest                      # 187 tests (4 Redis tests skip unless redis-server is installed)
+cd frontend && npm test && npm run build  # 46 tests + production build
+python -m app.tools.verify_feeds          # LIVE probe of every configured source (needs internet; read-only)
+```

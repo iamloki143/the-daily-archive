@@ -1,0 +1,14 @@
+**/node_modules
+**/.venv
+**/__pycache__
+frontend/dist
+.git
+.env
+backend/.env
+*.db
+*.db-*
+*.db.backup
+backups
+personal-newspaper
+data
+logs

@@ -1,0 +1,230 @@
+{
+ "followed_topics": [
+  {
+   "id": 1,
+   "last_discovery_status": "disabled",
+   "matching_articles": 3,
+   "name": "Delhi"
+  }
+ ],
+ "items": [
+  {
+   "ai_explanation": "",
+   "article_type": "report",
+   "bookmarked": false,
+   "category": "World Politics",
+   "content": "Officials said five people died.",
+   "country_code": "GB",
+   "country_source": "feed",
+   "date_basis": "published",
+   "detailed_summary": "",
+   "detailed_summary_basis": "",
+   "detailed_summary_sources": [],
+   "entities": [],
+   "event_date": "",
+   "event_id": 1,
+   "first_ingested_at": "2026-12-11T05:50:55.026259+00:00",
+   "headline": "Fire in Delhi market kills five",
+   "id": 1,
+   "image_credit": "",
+   "image_source": "",
+   "image_status": "unchecked",
+   "image_url": "",
+   "is_demo": false,
+   "is_video": false,
+   "language": "English",
+   "language_code": "en",
+   "language_source": "feed",
+   "last_ingested_at": "2026-12-11T05:50:55.026259+00:00",
+   "latest_update_at": null,
+   "matched_topics": [
+    "Delhi"
+   ],
+   "personalized": true,
+   "provider": "rss",
+   "published_at": "2026-12-11T00:50:55.026224+00:00",
+   "publisher_domain": "bbc.co.uk",
+   "recommendation_breakdown": {
+    "category": 0.0,
+    "duplicate_penalty": 0.0,
+    "duplicate_reason": "",
+    "freshness": 0.14,
+    "history": 0.0,
+    "read_penalty": -0.0,
+    "relevance": 1.0,
+    "source_quality": 0.015
+   },
+   "recommendation_reason_details": [
+    {
+     "code": "topic_exact",
+     "field": "headline",
+     "matched_term": "Delhi",
+     "strength": 1.0,
+     "text": "Because you follow Delhi — the headline mentions it.",
+     "topic": "Delhi"
+    }
+   ],
+   "recommendation_reasons": [
+    "Because you follow Delhi — the headline mentions it."
+   ],
+   "recommendation_score": 1.155,
+   "region": "Europe",
+   "source_country": "United Kingdom",
+   "source_name": "BBC News",
+   "source_url": "https://www.bbc.co.uk/news/world-1",
+   "subheading": "",
+   "via": "BBC News"
+  },
+  {
+   "ai_explanation": "",
+   "article_type": "report",
+   "bookmarked": false,
+   "category": "World Politics",
+   "content": "A blaze swept through a market.",
+   "country_code": "QA",
+   "country_source": "feed",
+   "date_basis": "published",
+   "detailed_summary": "",
+   "detailed_summary_basis": "",
+   "detailed_summary_sources": [],
+   "entities": [],
+   "event_date": "",
+   "event_id": 1,
+   "first_ingested_at": "2026-12-11T05:50:55.148795+00:00",
+   "headline": "Five dead in Delhi market fire",
+   "id": 2,
+   "image_credit": "",
+   "image_source": "",
+   "image_status": "unchecked",
+   "image_url": "",
+   "is_demo": false,
+   "is_video": false,
+   "language": "English",
+   "language_code": "en",
+   "language_source": "feed",
+   "last_ingested_at": "2026-12-11T05:50:55.148795+00:00",
+   "latest_update_at": null,
+   "matched_topics": [
+    "Delhi"
+   ],
+   "personalized": true,
+   "provider": "rss",
+   "published_at": "2026-12-11T01:50:55.148749+00:00",
+   "publisher_domain": "aljazeera.com",
+   "recommendation_breakdown": {
+    "category": 0.0,
+    "duplicate_penalty": -0.3,
+    "duplicate_reason": "same developing story",
+    "freshness": 0.142,
+    "history": 0.0,
+    "read_penalty": -0.0,
+    "relevance": 1.0,
+    "source_quality": 0.01
+   },
+   "recommendation_reason_details": [
+    {
+     "code": "topic_exact",
+     "field": "headline",
+     "matched_term": "Delhi",
+     "strength": 1.0,
+     "text": "Because you follow Delhi — the headline mentions it.",
+     "topic": "Delhi"
+    },
+    {
+     "code": "developing",
+     "event_id": 1,
+     "text": "New development in a topic you follow."
+    }
+   ],
+   "recommendation_reasons": [
+    "Because you follow Delhi — the headline mentions it.",
+    "New development in a topic you follow."
+   ],
+   "recommendation_score": 0.852,
+   "region": "Middle East",
+   "source_country": "Qatar",
+   "source_name": "Al Jazeera",
+   "source_url": "https://www.aljazeera.com/news/2",
+   "subheading": "",
+   "via": "Al Jazeera"
+  },
+  {
+   "ai_explanation": "",
+   "article_type": "report",
+   "bookmarked": false,
+   "category": "World Politics",
+   "content": "Two more victims were found.",
+   "country_code": "IN",
+   "country_source": "feed",
+   "date_basis": "published",
+   "detailed_summary": "",
+   "detailed_summary_basis": "",
+   "detailed_summary_sources": [],
+   "entities": [],
+   "event_date": "",
+   "event_id": 1,
+   "first_ingested_at": "2026-12-11T05:50:55.219776+00:00",
+   "headline": "Delhi market fire: death toll rises to seven",
+   "id": 3,
+   "image_credit": "",
+   "image_source": "",
+   "image_status": "unchecked",
+   "image_url": "",
+   "is_demo": false,
+   "is_video": false,
+   "language": "English",
+   "language_code": "en",
+   "language_source": "feed",
+   "last_ingested_at": "2026-12-11T05:50:55.219776+00:00",
+   "latest_update_at": null,
+   "matched_topics": [
+    "Delhi"
+   ],
+   "personalized": true,
+   "provider": "rss",
+   "published_at": "2026-12-11T03:50:55.219724+00:00",
+   "publisher_domain": "thehindu.com",
+   "recommendation_breakdown": {
+    "category": 0.0,
+    "duplicate_penalty": -0.3,
+    "duplicate_reason": "same developing story",
+    "freshness": 0.146,
+    "history": 0.0,
+    "read_penalty": -0.0,
+    "relevance": 1.0,
+    "source_quality": 0.0
+   },
+   "recommendation_reason_details": [
+    {
+     "code": "topic_exact",
+     "field": "headline",
+     "matched_term": "Delhi",
+     "strength": 1.0,
+     "text": "Because you follow Delhi — the headline mentions it.",
+     "topic": "Delhi"
+    },
+    {
+     "code": "developing",
+     "event_id": 1,
+     "text": "New development in a topic you follow."
+    }
+   ],
+   "recommendation_reasons": [
+    "Because you follow Delhi — the headline mentions it.",
+    "New development in a topic you follow."
+   ],
+   "recommendation_score": 0.846,
+   "region": "Asia",
+   "source_country": "India",
+   "source_name": "The Hindu",
+   "source_url": "https://www.thehindu.com/news/3",
+   "subheading": "",
+   "via": "The Hindu"
+  }
+ ],
+ "limit": 30,
+ "message": null,
+ "mode": "personalized",
+ "offset": 0,
+ "personalized": true
+}

@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bookmark, Compass, Library, Menu, Newspaper, Radio, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
-import { api } from './api'
+import { Activity, Bookmark, Compass, Globe2, Layers, Library, Menu, Newspaper, Radio, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
+import { api, runSync } from './api'
 import ArticlePage from './components/ArticlePage'
+import DevelopingStories from './components/DevelopingStories'
+import ErrorBoundary from './components/ErrorBoundary'
+import SourcesPanel from './components/SourcesPanel'
 import { FrontPage } from './components/StoryCards'
+import WorldDesk from './components/WorldDesk'
 import type { Article, Category, Page, Topic } from './types'
 
 const QUICK_TOPICS: Array<[string, string]> = [
@@ -24,6 +28,10 @@ function App() {
   const [topicName, setTopicName] = useState('')
   const [topicType, setTopicType] = useState('Team')
   const [topicError, setTopicError] = useState('')
+  const [topicAliases, setTopicAliases] = useState('')
+  const [topicNotice, setTopicNotice] = useState('')
+  const [eventId, setEventId] = useState<number | null>(null)
+  const [feedMessage, setFeedMessage] = useState('')
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -57,12 +65,24 @@ function App() {
     setArticleId(null)
   }, [])
 
+  const loadForYou = useCallback(async () => {
+    setLoading(true); setLoadError(''); setFeedMessage('')
+    try { const f = await api.recommendationFeed(); setArticles(f.items); setFeedMessage(f.message ?? '') }
+    catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load recommendations.') }
+    finally { setLoading(false) }
+  }, [])
+  const openEvent = useCallback((id: number) => {
+    if (articleId) { window.history.pushState({}, '', '/'); setArticleId(null) }
+    setEventId(id); setPage('stories'); setMobileMenu(false)
+  }, [articleId])
+
   const changePage = async (p: Page) => {
     if (articleId) closeArticle()
     setPage(p); setMobileMenu(false)
     if (p === 'bookmarks') { setLoading(true); try { setArticles(await api.bookmarks()) } finally { setLoading(false) } }
-    else if (p === 'recommended') { setLoading(true); try { setArticles(await api.recommendations()) } catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load recommendations.') } finally { setLoading(false) } }
+    else if (p === 'recommended') void loadForYou()
     else if (p === 'home' || p === 'discover') void load(p === 'discover')
+    else if (p === 'stories') setEventId(null)
   }
   const runSearch = async (q = query) => {
     if (!q.trim()) return
@@ -82,22 +102,33 @@ function App() {
   const addTopic = async (name = topicName, type = topicType) => {
     if (!name.trim()) return
     setTopicError('')
-    try { const t = await api.addTopic(name.trim(), type); setTopics(old => [...old, t].sort((a, b) => a.name.localeCompare(b.name))); setTopicName(''); if (page === 'home') void load(false) }
+    try {
+      const aliases = topicAliases.split(',').map(a => a.trim()).filter(Boolean)
+      const t = await api.addTopic(name.trim(), type, aliases)
+      setTopics(old => [...old, t].sort((a, b) => a.name.localeCompare(b.name))); setTopicName(''); setTopicAliases('')
+      const n = t.matching_articles ?? 0
+      setTopicNotice(`Following ${t.name}: ${n} stor${n === 1 ? 'y' : 'ies'} in your archive already match${n === 1 ? 'es' : ''}.${t.discovery === 'queued' ? ' Searching for more in the background.' : ''}`)
+      if (page === 'home') void load(false); else if (page === 'recommended') void loadForYou()
+    }
     catch (e) { setTopicError(e instanceof Error ? e.message : 'Could not follow this topic.') }
   }
-  const removeTopic = async (id: number) => { await api.removeTopic(id); setTopics(old => old.filter(t => t.id !== id)); if (page === 'home') void load(false) }
+  const removeTopic = async (id: number) => { await api.removeTopic(id); setTopics(old => old.filter(t => t.id !== id)); setTopicNotice(''); if (page === 'home') void load(false); else if (page === 'recommended') void loadForYou() }
   const syncNews = async () => {
-    setSyncing(true); setSyncMessage('Checking publisher feeds…')
+    setSyncing(true); setSyncMessage('Starting a sync of all news providers…')
     try {
-      const d = await api.sync(); setSyncMessage(d.message || 'Feed check finished.')
-      if (page === 'search') await runSearch(); else if (page === 'bookmarks') setArticles(await api.bookmarks()); else if (page === 'recommended') setArticles(await api.recommendations()); else await load(page === 'discover')
-    } catch { setSyncMessage('Could not reach the news service. Check that the backend is running.') }
+      const d = await runSync(m => setSyncMessage(m))
+      setSyncMessage(d.message || 'Sync finished.')
+      if (page === 'search') await runSearch(); else if (page === 'bookmarks') setArticles(await api.bookmarks()); else if (page === 'recommended') await loadForYou()
+      else if (page === 'home' || page === 'discover') await load(page === 'discover')
+    } catch (e) { setSyncMessage(e instanceof Error ? e.message : 'Could not reach the news service. Check that the backend is running.') }
     finally { setSyncing(false) }
   }
 
   const nav = [
     { id: 'home' as Page, label: 'Your Paper', icon: Newspaper }, { id: 'recommended' as Page, label: 'For You', icon: SlidersHorizontal }, { id: 'discover' as Page, label: 'All News', icon: Compass },
+    { id: 'world' as Page, label: 'World Desk', icon: Globe2 }, { id: 'stories' as Page, label: 'Developing', icon: Layers },
     { id: 'search' as Page, label: 'Search', icon: Search }, { id: 'bookmarks' as Page, label: 'Bookmarks', icon: Library },
+    { id: 'sources' as Page, label: 'Sources', icon: Activity },
   ]
   const inArticle = articleId !== null
 
@@ -123,14 +154,17 @@ function App() {
           <div className="breadcrumb">THE DAILY ARCHIVE <span>/</span> {inArticle ? 'ARTICLE' : page.toUpperCase()}</div>
           <div className="top-actions">
             <span className="date-today">YOUR PERSONAL EDITION</span>
-            <button className="sync-button" onClick={syncNews} disabled={syncing} title="Fetch latest stories from RSS sources"><RefreshCw size={14} className={syncing ? 'spin' : ''} /><span>{syncing ? 'SYNCING' : 'SYNC NEWS'}</span></button>
+            <button className="sync-button" onClick={syncNews} disabled={syncing} title="Check every news provider now (runs in the background)"><RefreshCw size={14} className={syncing ? 'spin' : ''} /><span>{syncing ? 'SYNCING' : 'SYNC NEWS'}</span></button>
             <button className="icon-button" onClick={() => changePage('bookmarks')} aria-label="Bookmarks"><Bookmark size={18} /></button>
             <div className="avatar">L</div>
           </div>
         </header>
         <div className="content-wrap">
           {syncMessage && <div className="sync-message">{syncMessage}</div>}
-          {inArticle ? <ArticlePage id={articleId} onBack={closeArticle} onOpen={openArticle} /> : <>
+          {inArticle ? <ErrorBoundary label="This article could not be displayed."><ArticlePage id={articleId} onBack={closeArticle} onOpen={openArticle} onOpenEvent={openEvent} /></ErrorBoundary>
+          : page === 'world' ? <ErrorBoundary><WorldDesk onOpen={openArticle} /></ErrorBoundary>
+          : page === 'stories' ? <ErrorBoundary><DevelopingStories eventId={eventId} onSelect={setEventId} onOpenArticle={openArticle} /></ErrorBoundary>
+          : page === 'sources' ? <ErrorBoundary><SourcesPanel /></ErrorBoundary> : <>
             {page === 'home' && <>
               <section className="page-intro"><div><div className="eyebrow">LIVE EDITION <span>•</span> VOL. 001</div><h1>Your world,<br /><em>in the headlines.</em></h1><p>A newspaper shaped around the things you care about.</p></div><div className="intro-stamp"><span>THE</span><b>DAILY<br />ARCHIVE</b><small>EST. 2026</small></div></section>
               <section className="follow-strip"><div><span className="eyebrow">YOUR INTERESTS</span><b>Choose what makes the front page</b></div><div className="follow-chips">{categories.map(c => <button key={c.name} className={c.followed ? 'chip active' : 'chip'} onClick={() => toggleFollow(c.name)}>{c.followed ? '✓' : '＋'} {c.name}</button>)}</div></section>
@@ -139,23 +173,25 @@ function App() {
                 <form className="topic-add" onSubmit={e => { e.preventDefault(); void addTopic() }}>
                   <input value={topicName} onChange={e => setTopicName(e.target.value)} maxLength={120} placeholder="e.g. Manchester United, OpenAI, Hollywood" aria-label="Topic to follow" />
                   <select value={topicType} onChange={e => setTopicType(e.target.value)} aria-label="Topic type">{['Team', 'Competition', 'Company', 'Technology', 'Entertainment', 'Person', 'Other'].map(t => <option key={t}>{t}</option>)}</select>
+                  <input value={topicAliases} onChange={e => setTopicAliases(e.target.value)} maxLength={300} placeholder="Also known as (optional, comma-separated)" aria-label="Alternative names for this topic" className="topic-aliases" />
                   <button type="submit">+ FOLLOW</button>
                 </form>
-                {topicError && <p className="topic-error">{topicError}</p>}
+                {topicError && <p className="topic-error" role="alert">{topicError}</p>}
+                {topicNotice && <p className="topic-notice" role="status">{topicNotice}</p>}
                 <div className="topic-suggestions"><span>QUICK ADD</span>{QUICK_TOPICS.filter(([n]) => !topics.some(t => t.name.toLowerCase() === n.toLowerCase())).map(([n, t]) => <button key={n} onClick={() => void addTopic(n, t)}>+ {n}</button>)}</div>
                 {topics.length > 0 && <div className="topic-following"><span>YOUR FOLLOWED TOPICS</span><div>{topics.map(t => <button key={t.id} className="topic-pill" onClick={() => openSearch(t.name, () => api.news(`?topic=${encodeURIComponent(t.name)}`))}><b>{t.name}</b><small>{t.type}</small><span role="button" aria-label={`Unfollow ${t.name}`} onClick={e => { e.stopPropagation(); void removeTopic(t.id) }}>×</span></button>)}</div></div>}
               </section>
               <div className="section-rule"><span>THE FRONT PAGE</span><span>{articles.length} STORIES SELECTED FOR YOU</span></div>
             </>}
-            {page === 'recommended' && <><section className="page-heading"><div className="eyebrow"><SlidersHorizontal size={13} /> YOUR PERSONAL EDITION</div><h1>Picked for <em>you.</em></h1><p>Stories ranked from the topics you follow and the articles you read.</p></section><div className="section-rule"><span>YOUR RECOMMENDATIONS</span><span>{articles.length} STORIES</span></div></>}
-            {page === 'discover' && <><section className="page-heading"><div className="eyebrow"><Radio size={13} /> THE WORLD DESK</div><h1>All <em>news.</em></h1><p>Explore every story, beyond your followed topics.</p><div className="filter-note">LIVE RSS FEED <span>•</span> AUTO-CHECKS EVERY 20 MINUTES</div></section><div className="section-rule"><span>LATEST STORIES</span><span>{articles.length} ARTICLES</span></div></>}
+            {page === 'recommended' && <><section className="page-heading"><div className="eyebrow"><SlidersHorizontal size={13} /> YOUR PERSONAL EDITION</div><h1>Picked for <em>you.</em></h1><p>Stories ranked from the topics you follow and the articles you read. Each one says why it is here.</p></section><div className="section-rule"><span>YOUR RECOMMENDATIONS</span><span>{articles.length} STORIES</span></div></>}
+            {page === 'discover' && <><section className="page-heading"><div className="eyebrow"><Radio size={13} /> THE FULL ARCHIVE</div><h1>All <em>news.</em></h1><p>Explore every story, beyond your followed topics.</p><div className="filter-note">PUBLISHER FEEDS · GOOGLE NEWS · GDELT <span>•</span> UPDATED AUTOMATICALLY IN THE BACKGROUND</div></section><div className="section-rule"><span>LATEST STORIES</span><span>{articles.length} ARTICLES</span></div></>}
             {page === 'search' && <><section className="page-heading"><div className="eyebrow">THE ARCHIVE INDEX</div><h1>Find a <em>story.</em></h1><p>Search headlines, topics, people and ideas.</p>
               <div className="search-box"><Search size={19} /><input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === 'Enter' && void runSearch()} placeholder="Try ‘artificial intelligence’ or ‘football’" aria-label="Search the archive" /><button onClick={() => void runSearch()}>SEARCH</button></div></section>
               <div className="section-rule"><span>SEARCH RESULTS</span><span>{articles.length} MATCHES</span></div></>}
             {page === 'bookmarks' && <><section className="page-heading"><div className="eyebrow">YOUR PRIVATE COLLECTION</div><h1>Saved <em>stories.</em></h1><p>Articles worth coming back to.</p></section><div className="section-rule"><span>YOUR READING LIST</span><span>{articles.length} ARTICLES</span></div></>}
             {loading ? <div className="loading"><RefreshCw className="spin" /> Gathering the latest pages…</div>
               : loadError ? <div className="empty"><h3>The paper could not be delivered.</h3><p>{loadError}</p></div>
-              : articles.length === 0 ? <div className="empty"><Newspaper size={32} /><h3>No stories on this page yet.</h3><p>No live stories have been collected for this view yet. Use SYNC NEWS to check the connected publishers.</p></div>
+              : articles.length === 0 ? <div className="empty"><Newspaper size={32} /><h3>{page === 'recommended' ? 'Nothing to recommend yet.' : 'No stories on this page yet.'}</h3><p>{page === 'recommended' && feedMessage ? feedMessage : 'No live stories have been collected for this view yet. Use SYNC NEWS to check the connected publishers.'}</p></div>
               : <FrontPage articles={articles} onOpen={openArticle} onBookmark={toggleBookmark} grouped={page === 'home' || page === 'discover' || page === 'recommended'} />}
           </>}
           <footer className="footer"><div className="footer-brand">THE DAILY ARCHIVE</div><span>Curiosity, collected daily.</span><span>LIVE RSS EDITION · 2026</span></footer>

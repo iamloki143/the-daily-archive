@@ -40,3 +40,7 @@ Api_key.txt
 
 # Old project copy
 personal-newspaper/
+
+# Deployment runtime data
+data/
+logs/
