@@ -110,3 +110,6 @@ def run_migrations() -> None:
             connection.execute(text("UPDATE articles SET detailed_summary = ''"))
         for statement in INDEXES:
             connection.execute(text(statement))
+        if engine.dialect.name == "sqlite":
+            from .search_service import ensure_fts      # additive full-text index (see search_service.py)
+            ensure_fts(connection)

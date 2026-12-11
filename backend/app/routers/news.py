@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from .. import cache_service
+from .. import cache_service, search_service
 from ..config import settings
 from ..database import SessionLocal, get_db
 from ..deps import require_admin
@@ -290,19 +290,37 @@ def related(article_id: int, limit: int = Query(default=5, ge=1, le=12), db: Ses
 @router.get("/search")
 def search(response: Response, q: str = Query(min_length=1, max_length=200), category: Optional[str] = None,
            region: Optional[str] = None, country: Optional[str] = None, language: Optional[str] = None,
+           source: Optional[str] = Query(default=None, max_length=120), since: Optional[str] = None,
+           until: Optional[str] = None, sort: str = Query(default="relevance", pattern="^(relevance|date)$"),
            limit: int = Query(default=100, ge=1, le=200), offset: int = Query(default=0, ge=0, le=100000),
            db: Session = Depends(get_db)):
-    f = NewsFilters(category, region, country, language)
-    term = _like_escape(q.strip())
-    base = f.apply(db.query(Article).filter(
-        Article.is_demo.is_(False),
-        or_(Article.headline.ilike(term, escape="\\"), Article.subheading.ilike(term, escape="\\"),
-            Article.content.ilike(term, escape="\\"), Article.category.ilike(term, escape="\\"),
-            Article.source_name.ilike(term, escape="\\"))))
-    total = base.count()
-    results = base.order_by(Article.published_at.desc()).offset(offset).limit(limit).all()
-    _paged(response, total, offset, limit)
-    return _serialize(db, results)
+    """Relevance-ranked search (JSON array; totals and mode in headers). See app/search_service.py."""
+    f = NewsFilters(category, region, country, language, since=since, until=until)
+    result = search_service.search(db, q, f, source=source, sort=sort, limit=limit, offset=offset)
+    _paged(response, result.total, offset, limit)
+    response.headers["X-Search-Mode"] = result.mode
+    response.headers["X-Search-Engine"] = result.engine
+    if result.expanded_with:
+        response.headers["X-Search-Expanded"] = ", ".join(result.expanded_with)[:300].encode("ascii", "ignore").decode()
+    items = _serialize(db, result.articles)
+    for item in items:
+        if item["id"] in result.scores:
+            item["search_score"] = result.scores[item["id"]]
+    return items
+
+
+@router.get("/search/diagnostics")
+def search_diagnostics(q: str = Query(min_length=1, max_length=200), category: Optional[str] = None,
+                       region: Optional[str] = None, country: Optional[str] = None, language: Optional[str] = None,
+                       source: Optional[str] = None, since: Optional[str] = None, until: Optional[str] = None,
+                       db: Session = Depends(get_db)):
+    """Why does (or doesn't) a query find something? not_collected / not_indexed / filtered_out / ok."""
+    return search_service.diagnose(db, q, NewsFilters(category, region, country, language, since=since, until=until), source)
+
+
+@router.post("/search/reindex", dependencies=[Depends(require_admin)])
+def search_reindex(db: Session = Depends(get_db)):
+    return search_service.reindex(db)
 
 
 @router.post("/bookmarks/{article_id}")
